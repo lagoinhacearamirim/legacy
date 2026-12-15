@@ -1,2 +1,2 @@
 # legacy
-- Data de encerramento: 15/12/2026
+- Data de encerramento: 20/12/2026
