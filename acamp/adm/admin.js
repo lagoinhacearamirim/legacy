@@ -1,12 +1,17 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.58.0";
 const API="https://pmbzwbbofczahnckgjcq.supabase.co",KEY="sb_publishable_N-BCEx_6Rqozppa8rrhKJQ_2dJMcKuu";
-const sb=createClient(API,KEY),$=s=>document.querySelector(s);let rows=[],method="all",status="all",charts={},excludedPairs=new Set(),duplicateGroups=[],activeMergeGroup=null,activePaymentMethodRegistration=null;
+const sb=createClient(API,KEY),$=s=>document.querySelector(s);let rows=[],method="all",status="all",charts={},excludedPairs=new Set(),duplicateGroups=[],activeMergeGroup=null,activePaymentMethodRegistration=null,activeInstallmentPayment=null;
 function alertMsg(msg,login=false){const el=login?$("#login-error"):$("#admin-alert");el.textContent=msg||"";el.hidden=!msg;}
 function money(c){return new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"}).format((Number(c)||0)/100);}
 function norm(s){return String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/\s+/g,"");}
 function escape(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function group(m){return m==="especie"?"especie":m==="carne"?"carne":"digital";}
-function summary(r){const payments=r.pagamentos||[],paidByPayments=payments.filter(p=>p.status==="pago"&&!(p.provedor==="manual"&&p.metodo_pagamento==="carne")&&!(Array.isArray(p.payload_checkout?.installment_ids)&&p.payload_checkout.installment_ids.length>0)).reduce((sum,p)=>sum+Number(p.paid_amount_centavos??p.amount_confirmado_centavos??p.valor_centavos??0),0),paidByParts=(r.inscricao_parcelas||[]).filter(p=>p.status==="paga").reduce((sum,p)=>sum+Number(p.valor_centavos),0),paidAmount=Math.min(Number(r.valor_total_centavos||0),paidByPayments+paidByParts),remainingAmount=Math.max(0,Number(r.valor_total_centavos||0)-paidAmount),paid=remainingAmount===0;if(r.metodo_pagamento==="carne"){const p=(r.inscricao_parcelas||[]).filter(x=>x.status==="pendente"||x.status==="paga"),pending=p.filter(x=>x.status==="pendente").length,paidCount=p.filter(x=>x.status==="paga").length;return{paid,pending,paidCount,total:p.length,paidAmount,remainingAmount,label:paid?"Quitado":paidAmount>0?money(paidAmount)+" pagos · "+money(remainingAmount)+" em aberto":pending+" parcela(s) pendente(s)"};}return{paid,pending:paid?0:1,paidCount:paid?1:0,total:1,paidAmount,remainingAmount,label:paid?"Quitado":paidAmount>0?"Pagamento parcial":"Pendente"};}
+function today(){return new Intl.DateTimeFormat("en-CA",{timeZone:"America/Fortaleza",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());}
+const CARNET_LIMITS=["2026-12-24","2027-01-20","2027-02-02"];
+function availableCarnetSlots(){return CARNET_LIMITS.filter(d=>d>=today());}
+function recommendedPaymentDate(due){const [y,m,d]=due.split("-").map(Number);const v=new Date(Date.UTC(y,m-1,d-3));while(v.getUTCDay()===0||v.getUTCDay()===6)v.setUTCDate(v.getUTCDate()-1);const result=v.toISOString().slice(0,10);return result<today()?today():result;}
+function installmentPaid(part){const entries=part.inscricao_parcela_pagamentos||[],logged=entries.reduce((sum,p)=>sum+Number(p.valor_centavos||0),0);return part.status==="paga"?Number(part.valor_centavos):Math.min(Number(part.valor_centavos),logged);}
+function summary(r){const payments=r.pagamentos||[],parts=r.inscricao_parcelas||[],paidByPayments=payments.filter(p=>p.status==="pago"&&!(p.provedor==="manual"&&p.metodo_pagamento==="carne")&&!(Array.isArray(p.payload_checkout?.installment_ids)&&p.payload_checkout.installment_ids.length>0)).reduce((sum,p)=>sum+Number(p.paid_amount_centavos??p.amount_confirmado_centavos??p.valor_centavos??0),0),paidByParts=parts.reduce((sum,p)=>sum+installmentPaid(p),0),paidAmount=Math.min(Number(r.valor_total_centavos||0),paidByPayments+paidByParts),remainingAmount=Math.max(0,Number(r.valor_total_centavos||0)-paidAmount),paid=remainingAmount===0;if(r.metodo_pagamento==="carne"){const active=parts.filter(x=>x.status!=="cancelada"),pending=active.filter(x=>installmentPaid(x)<Number(x.valor_centavos)).length,paidCount=active.filter(x=>installmentPaid(x)>=Number(x.valor_centavos)).length;return{paid,pending,paidCount,total:active.length,paidAmount,remainingAmount,label:paid?"Quitado":paidAmount>0?money(paidAmount)+" pagos · "+money(remainingAmount)+" em aberto":pending+" parcela(s) pendente(s)"};}return{paid,pending:paid?0:1,paidCount:paid?1:0,total:1,paidAmount,remainingAmount,label:paid?"Quitado":paidAmount>0?"Pagamento parcial":"Pendente"};}
 function filtered(){const q=norm($("#search-name").value);return rows.filter(r=>{if(q&&!norm(r.nome_completo).includes(q))return false;if(method!=="all"&&group(r.metodo_pagamento)!==method)return false;const s=summary(r);if(status==="paid"&&!s.paid)return false;if(status==="pending"&&s.paid)return false;if(status.startsWith("parts-")&&(r.metodo_pagamento!=="carne"||s.pending!==Number(status.split("-")[1])))return false;return true;});}
 function methodName(m){return({pix:"Pix",cartao:"Cartão",especie:"Espécie",carne:"Carnê"})[m]||m;}
 function date(s){return s?new Date(s+(s.length===10?"T00:00:00":"")).toLocaleDateString("pt-BR"):"—";}
@@ -22,7 +27,13 @@ function drawList(){
  $("#registration-list").hidden=false;$("#duplicate-groups").hidden=true;
  const list=filtered();$("#list-count").textContent=list.length+" de "+rows.length+" inscrições";$("#empty-list").hidden=list.length>0;
  $("#registration-list").innerHTML=list.map(r=>{const s=summary(r),parts=r.inscricao_parcelas||[],payments=r.pagamentos||[];let details="";
- if(r.metodo_pagamento==="carne"){details=parts.slice().sort((a,b)=>a.numero-b.numero).map(p=>'<div class="installment-row"><span>'+p.numero+"ª · "+money(p.valor_centavos)+" · "+date(p.vencimento)+" · "+(p.status==="paga"?"Paga":p.status==="cancelada"?"Cancelada":"Pendente")+'</span>'+(p.status==="pendente"?'<button data-parcela="'+p.id+'">Marcar paga</button>':"")+"</div>").join("");}
+ if(r.metodo_pagamento==="carne"){details=parts.slice().sort((a,b)=>a.numero-b.numero).map(p=>{
+  const paid=installmentPaid(p),balance=Math.max(0,Number(p.valor_centavos)-paid),entries=(p.inscricao_parcela_pagamentos||[]);
+  const recommendation=p.status==="pendente"&&balance>0?" · Sugestão: "+date(recommendedPaymentDate(p.vencimento)):"";
+  const history=entries.map(item=>money(item.valor_centavos)+" em "+date(item.data_pagamento)).join(" · ");
+  const state=p.status==="cancelada"?"Cancelada":balance<=0?"Paga":paid>0?"Parcial":"Pendente";
+  return '<div class="installment-row"><div class="installment-detail"><strong>'+p.numero+"ª parcela · "+state+'</strong><span>Limite: '+date(p.vencimento)+' · Valor: '+money(p.valor_centavos)+'</span><span>Pago: '+money(paid)+' · Falta: '+money(balance)+recommendation+'</span>'+(history?'<small>Histórico: '+escape(history)+'</small>':'')+'</div>'+(balance>0&&p.status==="pendente"?'<button data-record-payment="'+p.id+'">Registrar pagamento</button>':"")+"</div>";
+ }).join("");}
  else if(r.metodo_pagamento==="especie"&&!s.paid){const p=payments.find(x=>x.metodo_pagamento==="especie"&&x.status==="aguardando");if(p)details='<button class="cash-paid-button" data-cash="'+p.id+'">Marcar como recebido</button>';}
  const contact='<div class="participant-contact"><span>'+escape(r.telefone)+'</span><span>'+escape(r.email)+'</span></div>';
  return '<article class="registration-item"><div><div class="participant-name">'+escape(r.nome_completo)+'</div><span class="participant-code">'+escape(r.codigo_ingresso)+'</span></div>'+contact+'<div><div class="payment-method">'+methodName(r.metodo_pagamento)+'</div><div class="installment-summary">'+money(r.valor_total_centavos)+'</div><button class="change-method-button" data-change-method="'+r.id+'" '+(s.paid?'disabled':'')+'>Alterar forma</button></div><div><span class="payment-status '+(s.paid?"paid":"")+'">'+s.label+'</span>'+(r.metodo_pagamento==="carne"?'<div class="installment-summary">'+s.paidCount+" de "+s.total+" parcelas pagas</div>":"")+'</div><div>'+(r.metodo_pagamento==="carne"?details:r.metodo_pagamento==="especie"?details:date(r.created_at))+'</div></article>';
@@ -96,22 +107,44 @@ async function mergeActiveGroup(){
  catch(err){alertMsg(err.message);button.disabled=false;button.textContent="Mesclar e excluir duplicatas";}
  finally{if(!button.disabled)button.textContent="Mesclar e excluir duplicatas";}
 }
+function updateAdminCarnetFields(){
+ const box=$("#admin-carnet-schedule"),carne=$("#payment-method-select").value==="carne",slots=availableCarnetSlots(),select=$("#admin-carnet-count"),old=Number(select.value||0);
+ box.hidden=!carne;
+ if(!carne)return;
+ select.innerHTML=Array.from({length:slots.length},(_,i)=>'<option value="'+(i+1)+'">'+(i+1)+' '+(i===0?'parcela':'parcelas')+'</option>').join("");
+ select.value=String(old>0&&old<=slots.length?old:slots.length);
+ for(let i=1;i<=3;i++){
+  const field=$("#admin-date-field-"+i),input=$("#admin-date-"+i),limit=slots[i-1],visible=Boolean(limit)&&Number(select.value)>=i;
+  field.hidden=!visible;input.required=visible;
+  if(!limit){input.value="";input.required=false;continue;}
+  const previous=i>1?$("#admin-date-"+(i-1)).value:"";
+  input.min=previous?new Date(new Date(previous+"T00:00:00Z").getTime()+86400000).toISOString().slice(0,10):today();
+  input.max=limit;
+  if(!input.value||input.value<input.min||input.value>input.max)input.value=recommendedPaymentDate(limit)<input.min?input.min:recommendedPaymentDate(limit);
+ }
+ $("#admin-carnet-hint").textContent=slots.length<3?"Prazos disponíveis a partir de hoje: "+slots.map(date).join(", ")+".":"Limites: 24/12/2026, 20/01/2027 e 02/02/2027. A recomendação é pagar alguns dias antes.";
+}
 function openPaymentMethodDialog(id){
  activePaymentMethodRegistration=rows.find(r=>r.id===id);
  if(!activePaymentMethodRegistration)return;
  $("#payment-method-participant").textContent=activePaymentMethodRegistration.nome_completo;
  $("#payment-method-current").textContent="Forma atual: "+methodName(activePaymentMethodRegistration.metodo_pagamento);
  $("#payment-method-select").value=activePaymentMethodRegistration.metodo_pagamento;
+ $("#admin-carnet-count").value=String(Math.min(Number(activePaymentMethodRegistration.parcelas||3),availableCarnetSlots().length));
+ $("#admin-date-1").value="";$("#admin-date-2").value="";$("#admin-date-3").value="";
+ updateAdminCarnetFields();
  $("#payment-method-dialog").showModal();
 }
 async function savePaymentMethodChange(){
  if(!activePaymentMethodRegistration)return;
  const selected=$("#payment-method-select").value;
- if(selected===activePaymentMethodRegistration.metodo_pagamento){$("#payment-method-dialog").close();return;}
+ if(selected===activePaymentMethodRegistration.metodo_pagamento&&selected!=="carne"){$("#payment-method-dialog").close();return;}
+ const dueDates=selected==="carne"?Array.from({length:Number($("#admin-carnet-count").value)},(_,i)=>$("#admin-date-"+(i+1)).value):[];
+ if(selected==="carne"&&(!dueDates.length||dueDates.some((value,i)=>!value||value<today()||value>availableCarnetSlots()[i]||(i>0&&value<=dueDates[i-1])))){alertMsg("Confira a quantidade e as datas-limite do carnê.");return;}
  const button=$("#payment-method-confirm");
  button.disabled=true;button.textContent="Salvando...";
  try{
-  await call("admin_change_payment_method",{inscricao_id:activePaymentMethodRegistration.id,method:selected});
+  await call("admin_change_payment_method",{inscricao_id:activePaymentMethodRegistration.id,method:selected,...(selected==="carne"?{due_dates:dueDates}:{})});
   $("#payment-method-dialog").close();
   const changedName=activePaymentMethodRegistration.nome_completo;
   activePaymentMethodRegistration=null;
@@ -119,6 +152,38 @@ async function savePaymentMethodChange(){
   alertMsg("Forma de pagamento de "+changedName+" alterada para "+methodName(selected)+". Checkouts anteriores não pagos foram desvinculados do Legacy.");
  }catch(err){alertMsg(err.message);}
  finally{button.disabled=false;button.textContent="Salvar alteração";}
+}
+function openRecordPaymentDialog(partId){
+ const registration=rows.find(r=>(r.inscricao_parcelas||[]).some(p=>p.id===partId));
+ const part=registration?.inscricao_parcelas?.find(p=>p.id===partId);
+ if(!registration||!part)return;
+ const paid=installmentPaid(part),balance=Math.max(0,Number(part.valor_centavos)-paid);
+ if(balance<=0)return;
+ activeInstallmentPayment={registration,part,balance};
+ $("#record-payment-participant").textContent=registration.nome_completo;
+ $("#record-payment-installment").textContent=part.numero+"ª parcela · Vencimento-limite: "+date(part.vencimento);
+ $("#record-payment-remaining").textContent="Saldo desta parcela: "+money(balance);
+ $("#record-payment-amount").value=(balance/100).toFixed(2);
+ $("#record-payment-amount").max=(balance/100).toFixed(2);
+ $("#record-payment-date").value=today();
+ $("#record-payment-date").max=today();
+ $("#record-payment-dialog").showModal();
+}
+async function saveRecordPayment(){
+ if(!activeInstallmentPayment)return;
+ const amount=Math.round(Number($("#record-payment-amount").value)*100),paidDate=$("#record-payment-date").value;
+ if(!Number.isInteger(amount)||amount<1||amount>activeInstallmentPayment.balance){alertMsg("Informe um valor válido, até o saldo da parcela.");return;}
+ if(!paidDate||paidDate>today()){alertMsg("Informe uma data de pagamento válida.");return;}
+ const button=$("#record-payment-confirm");button.disabled=true;button.textContent="Registrando...";
+ try{
+  await call("admin_record_installment_payment",{parcela_id:activeInstallmentPayment.part.id,valor_centavos:amount,data_pagamento:paidDate});
+  $("#record-payment-dialog").close();
+  const name=activeInstallmentPayment.registration.nome_completo;
+  activeInstallmentPayment=null;
+  await refresh();
+  alertMsg("Pagamento de "+money(amount)+" registrado para "+name+". O saldo foi recalculado.");
+ }catch(err){alertMsg(err.message);}
+ finally{button.disabled=false;button.textContent="Registrar pagamento";}
 }
 function chart(id,type,labels,data,colors){
  if(charts[id])charts[id].destroy();
@@ -203,13 +268,25 @@ $("#merge-cancel").addEventListener("click",()=>$("#merge-dialog").close());
 $("#merge-cancel-bottom").addEventListener("click",()=>$("#merge-dialog").close());
 $("#merge-primary").addEventListener("change",e=>document.querySelectorAll("[data-merge-field]").forEach(select=>select.value=e.target.value));
 $("#merge-form").addEventListener("submit",async e=>{e.preventDefault();try{await mergeActiveGroup();}catch(err){alertMsg(err.message);}});
-$("#registration-list").addEventListener("click",async e=>{const part=e.target.closest("[data-parcela]"),cash=e.target.closest("[data-cash]"),btn=part||cash;if(!btn)return;btn.disabled=true;try{if(part)await call("admin_mark_installment_paid",{parcela_id:part.dataset.parcela});else await call("admin_mark_cash_paid",{pagamento_id:cash.dataset.cash});await refresh();alertMsg("Pagamento atualizado com sucesso.");setTimeout(()=>alertMsg(""),3500);}catch(err){alertMsg(err.message);btn.disabled=false;}});
+$("#registration-list").addEventListener("click",async e=>{
+ const record=e.target.closest("[data-record-payment]"),cash=e.target.closest("[data-cash]");
+ if(record){openRecordPaymentDialog(record.dataset.recordPayment);return;}
+ if(!cash)return;cash.disabled=true;
+ try{await call("admin_mark_cash_paid",{pagamento_id:cash.dataset.cash});await refresh();alertMsg("Pagamento atualizado com sucesso.");}
+ catch(err){alertMsg(err.message);cash.disabled=false;}
+});
 $("#registration-list").addEventListener("click",e=>{
  const button=e.target.closest("[data-change-method]");
  if(button&&!button.disabled)openPaymentMethodDialog(button.dataset.changeMethod);
 });
 $("#payment-method-cancel").addEventListener("click",()=>$("#payment-method-dialog").close());
+$("#payment-method-select").addEventListener("change",updateAdminCarnetFields);
+$("#admin-carnet-count").addEventListener("change",updateAdminCarnetFields);
+for(let i=1;i<=3;i++)$("#admin-date-"+i).addEventListener("change",()=>{for(let later=i+1;later<=3;later++)$("#admin-date-"+later).value="";updateAdminCarnetFields();});
 $("#payment-method-form").addEventListener("submit",async e=>{e.preventDefault();await savePaymentMethodChange();});
+$("#record-payment-cancel").addEventListener("click",()=>$("#record-payment-dialog").close());
+$("#record-payment-close").addEventListener("click",()=>$("#record-payment-dialog").close());
+$("#record-payment-form").addEventListener("submit",async e=>{e.preventDefault();await saveRecordPayment();});
 
 $("#download-attendance").addEventListener("click",()=>{
  const JsPDF=window.jspdf?.jsPDF;
