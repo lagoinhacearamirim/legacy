@@ -65,8 +65,31 @@
 </div></fieldset>
 <p class="field-help" id="checkout-method-note" hidden>Ao escolher Pix, o checkout da InfinitePay também mantém a opção de cartão habilitada por regra da plataforma. A confirmação registrará o meio efetivamente utilizado.</p>
 <div id="installment-options" class="conditional-block installment-options" hidden>
-<label class="field">Quantidade de parcelas<select name="parcelas" id="installment-count"><option value="">Selecione</option><option value="1">1 parcela</option><option value="2">2 parcelas</option><option value="3">3 parcelas</option></select></label>
-<p class="field-help">Os vencimentos são fixos: 15/12/2026, 10/01/2027 e 02/02/2027. Ao escolher 1, 2 ou 3 parcelas, serão utilizadas as primeiras datas desta sequência.</p>
+<label class="field">Quantidade de parcelas
+<select name="parcelas" id="installment-count" required>
+<option value="">Selecione</option>
+<option value="1">1 parcela</option>
+<option value="2">2 parcelas</option>
+<option value="3">3 parcelas</option>
+</select></label>
+<div class="carnet-date-fields" id="carnet-date-fields">
+<div class="carnet-date-field" id="carnet-date-field-1" hidden>
+<label class="field" for="installment-date-1"><span id="installment-date-label-1">Data da 1ª parcela</span>
+<input type="date" id="installment-date-1"></label>
+<p class="field-help" id="installment-date-help-1"></p>
+</div>
+<div class="carnet-date-field" id="carnet-date-field-2" hidden>
+<label class="field" for="installment-date-2"><span id="installment-date-label-2">Data da 2ª parcela</span>
+<input type="date" id="installment-date-2"></label>
+<p class="field-help" id="installment-date-help-2"></p>
+</div>
+<div class="carnet-date-field" id="carnet-date-field-3" hidden>
+<label class="field" for="installment-date-3"><span id="installment-date-label-3">Data da 3ª parcela</span>
+<input type="date" id="installment-date-3"></label>
+<p class="field-help" id="installment-date-help-3"></p>
+</div>
+</div>
+<p class="field-help" id="carnet-deadline-note">Você escolhe as datas. Cada parcela precisa ser paga até o limite indicado; o sistema sugere uma data alguns dias antes.</p>
 </div>
 <div class="consent-area">
 <label class="consent-check"><input type="checkbox" name="consentimento_privacidade"><span>Li e concordo com a <a href="../privacidade/" target="_blank" rel="noopener">Política de Privacidade</a> do ACAMP 2027.</span></label>
