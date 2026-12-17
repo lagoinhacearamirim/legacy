@@ -260,7 +260,7 @@ function updateCarnetScheduleFields(){
   input.max=slots[i-1];
   if(!input.value||input.value<input.min||input.value>input.max)input.value=Math.max(Date.parse(recommendedDate(slots[i-1])+"T00:00:00Z"),Date.parse(input.min+"T00:00:00Z"))===Date.parse(recommendedDate(slots[i-1])+"T00:00:00Z")?recommendedDate(slots[i-1]):input.min;
  }
- $("#carnet-schedule-help").textContent=slots.length<3?"A primeira data disponível é "+date(slots[0])+". O carnê permite até "+slots.length+" parcela(s) agora.":"Limites máximos: 24/12/2026, 20/01/2027 e 02/02/2027. Sugestões: alguns dias antes de cada limite.";
+ $("#carnet-schedule-help").textContent=slots.length<3?"Datas disponíveis a partir de hoje: "+slots.map(date).join(", ")+". A recomendação é 3 dias antes; se cair no fim de semana, antecipamos para sexta-feira.":"Limites: 24/12/2026, 20/01/2027 e 02/02/2027. Recomendamos pagar 3 dias antes; quando cair no fim de semana, a sugestão passa para sexta-feira.";
 }
 $("#carnet-schedule-count").addEventListener("change",updateCarnetScheduleFields);
 for(let i=1;i<=3;i++)$("#schedule-date-"+i).addEventListener("change",()=>{for(let later=i+1;later<=3;later++)$("#schedule-date-"+later).value="";updateCarnetScheduleFields();});
