@@ -145,3 +145,16 @@
 .admin-loader-card>span:last-child{max-width:280px;color:#73766e;font:400 12px/1.6 var(--font-body)}
 .admin-loader-spinner{width:36px;height:36px;border:3px solid #e8e6df;border-top-color:#8a5148;border-radius:50%;animation:admin-loader-spin .8s linear infinite}
 @keyframes admin-loader-spin{to{transform:rotate(360deg)}}
+
+.change-method-button{display:block;min-height:34px;margin-top:9px;padding:0 10px;border:1px solid #d8d5ca;border-radius:6px;background:#fff;color:#46533f;font:600 11px var(--font-body);cursor:pointer}
+.change-method-button:hover{border-color:#8a9a7e;background:#f4f6f1}
+.change-method-button:disabled{opacity:.45;cursor:not-allowed}
+.payment-method-dialog{width:min(520px,calc(100% - 24px));max-height:min(90vh,760px);padding:0;border:1px solid #dfddd4;border-radius:12px;background:#fff;color:#343831;box-shadow:0 24px 80px #17181655}
+.payment-method-dialog::backdrop{background:#17181699;backdrop-filter:blur(3px)}
+.payment-method-dialog form{display:grid;gap:14px;padding:clamp(20px,4vw,30px)}
+.payment-method-dialog h3{margin:0;font:600 23px var(--font-heavy)}
+.payment-method-dialog label{display:grid;gap:7px;color:#55594f;font-size:12px;font-weight:700}
+.payment-method-dialog select{width:100%;min-height:44px;padding:8px 11px;border:1px solid #deded5;border-radius:6px;background:#fbfaf7;color:#30342d;font:13px var(--font-body)}
+.payment-method-participant{font-size:14px;line-height:1.45}
+.payment-method-dialog .merge-dialog-actions{display:flex;justify-content:flex-end;gap:8px}
+@media(max-width:700px){.payment-method-dialog .merge-dialog-actions{display:grid;grid-template-columns:1fr}.payment-method-dialog .merge-dialog-actions button{width:100%}}

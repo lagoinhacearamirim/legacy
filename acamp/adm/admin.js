@@ -1,6 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.58.0";
 const API="https://pmbzwbbofczahnckgjcq.supabase.co",KEY="sb_publishable_N-BCEx_6Rqozppa8rrhKJQ_2dJMcKuu";
-const sb=createClient(API,KEY),$=s=>document.querySelector(s);let rows=[],method="all",status="all",charts={},excludedPairs=new Set(),duplicateGroups=[],activeMergeGroup=null;
+const sb=createClient(API,KEY),$=s=>document.querySelector(s);let rows=[],method="all",status="all",charts={},excludedPairs=new Set(),duplicateGroups=[],activeMergeGroup=null,activePaymentMethodRegistration=null;
 function alertMsg(msg,login=false){const el=login?$("#login-error"):$("#admin-alert");el.textContent=msg||"";el.hidden=!msg;}
 function money(c){return new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"}).format((Number(c)||0)/100);}
 function norm(s){return String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/\s+/g,"");}
@@ -25,7 +25,7 @@ function drawList(){
  if(r.metodo_pagamento==="carne"){details=parts.slice().sort((a,b)=>a.numero-b.numero).map(p=>'<div class="installment-row"><span>'+p.numero+"ª · "+money(p.valor_centavos)+" · "+date(p.vencimento)+" · "+(p.status==="paga"?"Paga":p.status==="cancelada"?"Cancelada":"Pendente")+'</span>'+(p.status==="pendente"?'<button data-parcela="'+p.id+'">Marcar paga</button>':"")+"</div>").join("");}
  else if(r.metodo_pagamento==="especie"&&!s.paid){const p=payments.find(x=>x.metodo_pagamento==="especie"&&x.status==="aguardando");if(p)details='<button class="cash-paid-button" data-cash="'+p.id+'">Marcar como recebido</button>';}
  const contact='<div class="participant-contact"><span>'+escape(r.telefone)+'</span><span>'+escape(r.email)+'</span></div>';
- return '<article class="registration-item"><div><div class="participant-name">'+escape(r.nome_completo)+'</div><span class="participant-code">'+escape(r.codigo_ingresso)+'</span></div>'+contact+'<div><div class="payment-method">'+methodName(r.metodo_pagamento)+'</div><div class="installment-summary">'+money(r.valor_total_centavos)+'</div></div><div><span class="payment-status '+(s.paid?"paid":"")+'">'+s.label+'</span>'+(r.metodo_pagamento==="carne"?'<div class="installment-summary">'+s.paidCount+" de "+s.total+" parcelas pagas</div>":"")+'</div><div>'+(r.metodo_pagamento==="carne"?details:r.metodo_pagamento==="especie"?details:date(r.created_at))+'</div></article>';
+ return '<article class="registration-item"><div><div class="participant-name">'+escape(r.nome_completo)+'</div><span class="participant-code">'+escape(r.codigo_ingresso)+'</span></div>'+contact+'<div><div class="payment-method">'+methodName(r.metodo_pagamento)+'</div><div class="installment-summary">'+money(r.valor_total_centavos)+'</div><button class="change-method-button" data-change-method="'+r.id+'" '+(s.paid?'disabled':'')+'>Alterar forma</button></div><div><span class="payment-status '+(s.paid?"paid":"")+'">'+s.label+'</span>'+(r.metodo_pagamento==="carne"?'<div class="installment-summary">'+s.paidCount+" de "+s.total+" parcelas pagas</div>":"")+'</div><div>'+(r.metodo_pagamento==="carne"?details:r.metodo_pagamento==="especie"?details:date(r.created_at))+'</div></article>';
  }).join("");
 }
 function normalized(value){return String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"");}
@@ -95,6 +95,30 @@ async function mergeActiveGroup(){
  try{await call("admin_merge_duplicates",{primary_id:primary,duplicate_ids:duplicateIds,field_sources});$("#merge-dialog").close();await refresh();alertMsg("Inscrições mescladas com sucesso. Os cadastros duplicados foram excluídos.");}
  catch(err){alertMsg(err.message);button.disabled=false;button.textContent="Mesclar e excluir duplicatas";}
  finally{if(!button.disabled)button.textContent="Mesclar e excluir duplicatas";}
+}
+function openPaymentMethodDialog(id){
+ activePaymentMethodRegistration=rows.find(r=>r.id===id);
+ if(!activePaymentMethodRegistration)return;
+ $("#payment-method-participant").textContent=activePaymentMethodRegistration.nome_completo;
+ $("#payment-method-current").textContent="Forma atual: "+methodName(activePaymentMethodRegistration.metodo_pagamento);
+ $("#payment-method-select").value=activePaymentMethodRegistration.metodo_pagamento;
+ $("#payment-method-dialog").showModal();
+}
+async function savePaymentMethodChange(){
+ if(!activePaymentMethodRegistration)return;
+ const selected=$("#payment-method-select").value;
+ if(selected===activePaymentMethodRegistration.metodo_pagamento){$("#payment-method-dialog").close();return;}
+ const button=$("#payment-method-confirm");
+ button.disabled=true;button.textContent="Salvando...";
+ try{
+  await call("admin_change_payment_method",{inscricao_id:activePaymentMethodRegistration.id,method:selected});
+  $("#payment-method-dialog").close();
+  const changedName=activePaymentMethodRegistration.nome_completo;
+  activePaymentMethodRegistration=null;
+  await refresh();
+  alertMsg("Forma de pagamento de "+changedName+" alterada para "+methodName(selected)+". Checkouts anteriores não pagos foram desvinculados do Legacy.");
+ }catch(err){alertMsg(err.message);}
+ finally{button.disabled=false;button.textContent="Salvar alteração";}
 }
 function chart(id,type,labels,data,colors){
  if(charts[id])charts[id].destroy();
@@ -180,6 +204,13 @@ $("#merge-cancel-bottom").addEventListener("click",()=>$("#merge-dialog").close(
 $("#merge-primary").addEventListener("change",e=>document.querySelectorAll("[data-merge-field]").forEach(select=>select.value=e.target.value));
 $("#merge-form").addEventListener("submit",async e=>{e.preventDefault();try{await mergeActiveGroup();}catch(err){alertMsg(err.message);}});
 $("#registration-list").addEventListener("click",async e=>{const part=e.target.closest("[data-parcela]"),cash=e.target.closest("[data-cash]"),btn=part||cash;if(!btn)return;btn.disabled=true;try{if(part)await call("admin_mark_installment_paid",{parcela_id:part.dataset.parcela});else await call("admin_mark_cash_paid",{pagamento_id:cash.dataset.cash});await refresh();alertMsg("Pagamento atualizado com sucesso.");setTimeout(()=>alertMsg(""),3500);}catch(err){alertMsg(err.message);btn.disabled=false;}});
+$("#registration-list").addEventListener("click",e=>{
+ const button=e.target.closest("[data-change-method]");
+ if(button&&!button.disabled)openPaymentMethodDialog(button.dataset.changeMethod);
+});
+$("#payment-method-cancel").addEventListener("click",()=>$("#payment-method-dialog").close());
+$("#payment-method-form").addEventListener("submit",async e=>{e.preventDefault();await savePaymentMethodChange();});
+
 $("#download-attendance").addEventListener("click",()=>{
  const JsPDF=window.jspdf?.jsPDF;
  if(!JsPDF){alertMsg("Gerador de PDF indisponível. Atualize a página e tente novamente.");return;}
