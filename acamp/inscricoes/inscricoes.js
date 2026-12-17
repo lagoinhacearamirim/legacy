@@ -49,16 +49,48 @@ function showStep(n){step=n;steps.forEach(p=>p.hidden=Number(p.dataset.step)!==n
 function showIf(id,yes){$(id).hidden=!yes;}
 function updateGreeting(){const first=text(val("nome_completo")).split(/\s+/)[0]||"você";$("#greeting-name").textContent="Olá, "+first+"!";$("#greeting-ready").textContent=chosen("genero")==="F"?"Pronta":chosen("genero")==="M"?"Pronto":"Pronto(a)";}
 function updateReligious(){const ev=chosen("evangelico");showIf("#evangelical-fields",ev==="sim");showIf("#religion-fields",ev==="nao");const church=chosen("igreja_tipo");showIf("#lagoinha-fields",ev==="sim"&&church==="lagoinha");showIf("#other-church-field",ev==="sim"&&church==="outra_igreja");showIf("#other-lagoinha-field",ev==="sim"&&church==="lagoinha"&&chosen("igreja_unidade")==="outra_lagoinha");showIf("#religion-other-field",ev==="nao"&&chosen("religiao")==="outra");}
-function updatePayment(){const chosenMethod=chosen("metodo_pagamento"),carne=chosenMethod==="carne";showIf("#installment-options",carne);showIf("#checkout-method-note",chosenMethod==="pix");$("#installment-count").required=carne;}
+const CARNET_LIMITS=[{date:"2026-12-24",label:"24/12/2026"},{date:"2027-01-20",label:"20/01/2027"},{date:"2027-02-02",label:"02/02/2027"}];
+function availableCarnetSlots(){const current=today();return CARNET_LIMITS.filter(slot=>slot.date>=current);}
+function recommendation(due){const [y,m,d]=due.split("-").map(Number);const day=new Date(Date.UTC(y,m-1,d-3));while(day.getUTCDay()===0||day.getUTCDay()===6)day.setUTCDate(day.getUTCDate()-1);const value=day.toISOString().slice(0,10);return value<today()?today():value;}
+function updateCarnetDateFields(){
+ const slots=availableCarnetSlots(),select=$("#installment-count"),previous=Number(select.value||0),max=Math.min(3,slots.length);
+ const selected=previous>0&&previous<=max?previous:0;
+ select.innerHTML='<option value="">Selecione</option>'+Array.from({length:max},(_,i)=>'<option value="'+(i+1)+'">'+(i+1)+' '+((i+1)===1?'parcela':'parcelas')+'</option>').join("");
+ select.value=selected?String(selected):"";
+ for(let i=1;i<=3;i++){
+  const field=$("#carnet-date-field-"+i),input=$("#installment-date-"+i),label=$("#installment-date-label-"+i),help=$("#installment-date-help-"+i),slot=slots[i-1],visible=Boolean(slot&&selected>=i);
+  field.hidden=!visible;input.required=visible;
+  if(!slot){input.value="";input.required=false;continue;}
+  const previousDate=i>1?$("#installment-date-"+(i-1)).value:"";
+  input.min=previousDate?new Date(new Date(previousDate+"T00:00:00Z").getTime()+86400000).toISOString().slice(0,10):today();
+  input.max=slot.date;
+  label.textContent="Data da "+i+"ª parcela (limite: "+slot.label+")";
+  const suggested=recommendation(slot.date);
+  if(visible&&(!input.value||input.value< input.min||input.value>input.max))input.value=suggested<input.min?input.min:suggested;
+  help.textContent="Sugestão para pagar: "+new Date(suggested+"T12:00:00").toLocaleDateString("pt-BR")+". Você pode escolher outra data antes do limite.";
+ }
+ $("#carnet-deadline-note").textContent=slots.length<3?"Como o primeiro prazo já passou, o carnê permite no máximo "+slots.length+" parcela(s), com os limites disponíveis a partir de hoje.":"Escolha as datas de pagamento. Limites: 24/12/2026, 20/01/2027 e 02/02/2027.";
+}
+function updatePayment(){const chosenMethod=chosen("metodo_pagamento"),carne=chosenMethod==="carne";showIf("#installment-options",carne);showIf("#checkout-method-note",chosenMethod==="pix");$("#installment-count").required=carne;if(carne)updateCarnetDateFields();else document.querySelectorAll("#carnet-date-fields input").forEach(input=>input.required=false);}
 function required(n,msg){if(!text(val(n)))throw new Error(msg);}
 function validate(n){
  if(n===1&&!chosen("genero"))throw new Error("Selecione uma opção de gênero.");
  if(n===2){required("nome_completo","Informe seu nome completo.");if(text(val("nome_completo")).length<3)throw new Error("Informe seu nome completo.");required("data_nascimento","Informe sua data de nascimento.");if(val("data_nascimento")>=today())throw new Error("A data de nascimento deve estar no passado.");if(!validCpf(val("cpf")))throw new Error("Confira o CPF informado.");if(digits(val("telefone")).length<10)throw new Error("Informe um telefone com DDD.");if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val("email").trim()))throw new Error("Informe um e-mail válido.");}
  if(n===3){const ev=chosen("evangelico");if(!ev)throw new Error("Responda se você é evangélico(a).");if(ev==="sim"){if(!chosen("igreja_tipo"))throw new Error("Informe se é da Lagoinha ou de outra igreja.");if(chosen("igreja_tipo")==="lagoinha"){if(!chosen("igreja_unidade"))throw new Error("Informe qual unidade da Lagoinha.");if(chosen("igreja_unidade")==="outra_lagoinha")required("igreja_nome_lagoinha","Informe qual Lagoinha você frequenta.");}if(chosen("igreja_tipo")==="outra_igreja")required("igreja_nome_outra","Informe o nome da sua igreja.");}else{if(!chosen("religiao"))throw new Error("Selecione sua religião.");if(chosen("religiao")==="outra")required("religiao_outra","Digite sua religião.");}}
- if(n===4){const m=chosen("metodo_pagamento");if(!m)throw new Error("Selecione uma forma de pagamento.");if(m==="carne"){if(!val("parcelas"))throw new Error("Escolha a quantidade de parcelas.");}if(!form.elements.consentimento_privacidade.checked)throw new Error("Confirme a leitura da Política de Privacidade.");if(!form.elements.consentimento_dados_sensiveis.checked)throw new Error("Confirme a autorização para o tratamento da informação religiosa.");}
+ if(n===4){const m=chosen("metodo_pagamento");if(!m)throw new Error("Selecione uma forma de pagamento.");if(m==="carne"){
+ const count=Number(val("parcelas")),slots=availableCarnetSlots();
+ if(!Number.isInteger(count)||count<1||count>slots.length)throw new Error("Escolha uma quantidade de parcelas disponível para a data atual.");
+ let previous="";
+ for(let i=1;i<=count;i++){
+  const value=val("installment-date-"+i),limit=slots[i-1]?.date;
+  if(!value)throw new Error("Escolha a data da "+i+"ª parcela.");
+  if(value<today()||value>limit||(previous&&value<=previous))throw new Error("Confira as datas: cada parcela deve respeitar seu limite e vir depois da anterior.");
+  previous=value;
+ }
+}if(!form.elements.consentimento_privacidade.checked)throw new Error("Confirme a leitura da Política de Privacidade.");if(!form.elements.consentimento_dados_sensiveis.checked)throw new Error("Confirme a autorização para o tratamento da informação religiosa.");}
 }
 function today(){return new Intl.DateTimeFormat("en-CA",{timeZone:"America/Fortaleza",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());}
-function payload(){const ev=chosen("evangelico")==="sim";const church=chosen("igreja_tipo");const unit=chosen("igreja_unidade");return {action:"register",redirect_url:location.origin+location.pathname+"?payment_return=1",genero:chosen("genero"),nome_completo:text(val("nome_completo")),data_nascimento:val("data_nascimento"),cpf:digits(val("cpf")),telefone:digits(val("telefone")),email:val("email").trim().toLowerCase(),is_evangelico:ev,igreja_tipo:ev?church:null,igreja_unidade:ev&&church==="lagoinha"?unit:null,igreja_nome:ev?(church==="outra_igreja"?val("igreja_nome_outra"):unit==="outra_lagoinha"?val("igreja_nome_lagoinha"):null):null,religiao:ev?null:chosen("religiao"),religiao_outra:!ev&&chosen("religiao")==="outra"?val("religiao_outra"):null,metodo_pagamento:chosen("metodo_pagamento"),parcelas:chosen("metodo_pagamento")==="carne"?Number(val("parcelas")):1,consentimento_privacidade:form.elements.consentimento_privacidade.checked,consentimento_dados_sensiveis:form.elements.consentimento_dados_sensiveis.checked};}
+function payload(){const ev=chosen("evangelico")==="sim";const church=chosen("igreja_tipo");const unit=chosen("igreja_unidade");return {action:"register",redirect_url:location.origin+location.pathname+"?payment_return=1",genero:chosen("genero"),nome_completo:text(val("nome_completo")),data_nascimento:val("data_nascimento"),cpf:digits(val("cpf")),telefone:digits(val("telefone")),email:val("email").trim().toLowerCase(),is_evangelico:ev,igreja_tipo:ev?church:null,igreja_unidade:ev&&church==="lagoinha"?unit:null,igreja_nome:ev?(church==="outra_igreja"?val("igreja_nome_outra"):unit==="outra_lagoinha"?val("igreja_nome_lagoinha"):null):null,religiao:ev?null:chosen("religiao"),religiao_outra:!ev&&chosen("religiao")==="outra"?val("religiao_outra"):null,metodo_pagamento:chosen("metodo_pagamento"),parcelas:chosen("metodo_pagamento")==="carne"?Number(val("parcelas")):1,due_dates:chosen("metodo_pagamento")==="carne"?Array.from({length:Number(val("parcelas"))},(_,i)=>val("installment-date-"+(i+1))):[],consentimento_privacidade:form.elements.consentimento_privacidade.checked,consentimento_dados_sensiveis:form.elements.consentimento_dados_sensiveis.checked};}
 async function apiCall(body){
  let res,data;
  try{
@@ -117,7 +149,7 @@ $("#download-pdf").addEventListener("click",()=>{
  }
 });
 $("#nome-completo").addEventListener("input",updateGreeting);
-form.addEventListener("change",()=>{updateReligious();updatePayment();});
+form.addEventListener("change",event=>{updateReligious();if(event.target?.id?.startsWith("installment-date-")){const index=Number(event.target.id.split("-").pop());for(let i=index+1;i<=3;i++)$("#installment-date-"+i).value="";}updatePayment();});
 $("#cpf").addEventListener("input",e=>{let v=digits(e.target.value).slice(0,11);v=v.replace(/(\d{3})(\d)/,"$1.$2").replace(/(\d{3})(\d)/,"$1.$2").replace(/(\d{3})(\d{1,2})$/,"$1-$2");e.target.value=v;});
 $("#telefone").addEventListener("input",e=>{let v=digits(e.target.value).slice(0,11);v=v.replace(/^(\d{2})(\d)/,"($1) $2").replace(/(\d{5})(\d{1,4})$/,"$1-$2");e.target.value=v;});
 $("#next-button").addEventListener("click",()=>{try{validate(step);if(step===1)updateGreeting();showStep(Math.min(4,step+1));}catch(e){error(e.message);}});
