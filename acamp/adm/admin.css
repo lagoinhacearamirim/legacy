@@ -158,3 +158,15 @@
 .payment-method-participant{font-size:14px;line-height:1.45}
 .payment-method-dialog .merge-dialog-actions{display:flex;justify-content:flex-end;gap:8px}
 @media(max-width:700px){.payment-method-dialog .merge-dialog-actions{display:grid;grid-template-columns:1fr}.payment-method-dialog .merge-dialog-actions button{width:100%}}
+
+.installment-row{align-items:flex-start}
+.installment-detail{display:grid;gap:3px;min-width:0;color:#6d7067;font-size:10px;line-height:1.45}
+.installment-detail strong{color:#43483f;font-size:10px}
+.installment-detail small{color:#8b8d86;overflow-wrap:anywhere}
+.admin-carnet-schedule{display:grid;gap:10px;margin:14px 0;padding:13px;border:1px solid #e4e0d5;background:#faf9f5}
+.admin-carnet-schedule label{display:grid;gap:7px;color:#54584f;font-size:11px}
+.admin-carnet-schedule select,.admin-carnet-schedule input,.payment-method-dialog input[type=number],.payment-method-dialog input[type=date]{width:100%;min-height:42px;padding:9px;border:1px solid #d8d5cc;background:#fff;color:#333;font:12px var(--font-body)}
+.admin-carnet-dates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.admin-carnet-dates label{padding:10px;border:1px solid #e5e1d7;background:#fff}
+.admin-carnet-schedule[hidden],.admin-carnet-dates [hidden]{display:none}
+@media(max-width:520px){.admin-carnet-dates{grid-template-columns:1fr}.installment-row{align-items:stretch;flex-direction:column}}
