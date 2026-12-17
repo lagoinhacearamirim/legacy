@@ -107,7 +107,7 @@ function renderResult(data){
    const statusCell=addCell(row,"");
    const badge=document.createElement("span");
    badge.className="lookup-payment-status"+(balance<=0?" is-paid":"");
-   badge.textContent=balance<=0?"Paga":paidPart>0?"Pagamento parcial":"Pendente";
+   badge.textContent=part.status==="cancelada"?"Cancelada":balance<=0?"Paga":paidPart>0?"Pagamento parcial":"Pendente";
    statusCell.appendChild(badge);
    addCell(row,part.recomendacao_pagamento?date(part.recomendacao_pagamento):"—");
    const history=(part.historico_pagamentos||[]).map(item=>currency(item.valor_centavos)+" em "+date(item.data_pagamento)).join(" · ");
