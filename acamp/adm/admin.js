@@ -130,8 +130,9 @@ function openPaymentMethodDialog(id){
  $("#payment-method-participant").textContent=activePaymentMethodRegistration.nome_completo;
  $("#payment-method-current").textContent="Forma atual: "+methodName(activePaymentMethodRegistration.metodo_pagamento);
  $("#payment-method-select").value=activePaymentMethodRegistration.metodo_pagamento;
- $("#admin-carnet-count").value=String(Math.min(Number(activePaymentMethodRegistration.parcelas||3),availableCarnetSlots().length));
  $("#admin-date-1").value="";$("#admin-date-2").value="";$("#admin-date-3").value="";
+ updateAdminCarnetFields();
+ $("#admin-carnet-count").value=String(Math.max(1,Math.min(Number(activePaymentMethodRegistration.parcelas||availableCarnetSlots().length),availableCarnetSlots().length)));
  updateAdminCarnetFields();
  $("#payment-method-dialog").showModal();
 }
