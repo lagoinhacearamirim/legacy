@@ -141,3 +141,5 @@
 .method-change-message.is-error{border-color:#d99b89;background:rgba(217,155,137,.08);color:#f0c5b8}
 .method-change-message[hidden]{display:none}
 @media(max-width:600px){.method-change{padding:15px}.method-change-options{grid-template-columns:1fr}}
+
+.method-change-option[hidden]{display:none}
