@@ -1,6 +1,7 @@
 const API_URL="https://pmbzwbbofczahnckgjcq.supabase.co";
 const PUBLIC_KEY="sb_publishable_N-BCEx_6Rqozppa8rrhKJQ_2dJMcKuu";
 const $=selector=>document.querySelector(selector);
+let currentPaymentMethod=null;
 const digits=value=>String(value||"").replace(/\D/g,"");
 
 function validCpf(raw){
@@ -49,6 +50,7 @@ function renderResult(data){
  const inscription=data.inscricao;
  const summary=data.resumo||{total:0,pagas:0,pendentes:0};
  const isCarnet=inscription.metodo_pagamento==="carne";
+ currentPaymentMethod=inscription.metodo_pagamento;
  const firstName=String(inscription.nome_completo||"participante").trim().split(/\s+/)[0];
  $("#participant-first-name").textContent=firstName;
  $("#participant-name").textContent=inscription.nome_completo||"—";
@@ -56,26 +58,42 @@ function renderResult(data){
  $("#registration-method").textContent=methodName(inscription.metodo_pagamento);
  $("#registration-total").textContent=currency(inscription.valor_total_centavos);
  $("#registration-date").textContent=date(inscription.created_at);
- $("#paid-count").textContent=String(summary.pagas??0);
- $("#pending-count").textContent=String(summary.pendentes??0);
- $("#total-count").textContent=String(summary.total??0);
- $("#paid-label").textContent=isCarnet?"Parcelas pagas":"Pagamentos confirmados";
- $("#pending-label").textContent=isCarnet?"Parcelas em aberto":"Pagamentos pendentes";
- $("#total-label").textContent=isCarnet?"Total de parcelas":"Total de cobranças";
- $("#installments-title").textContent=isCarnet?"Detalhamento do carnê":"Situação do pagamento";
+ const totalAmount=Number(inscription.valor_total_centavos||0);
+ const remainingAmount=Number(data.saldo_devedor_centavos??data.pagamento?.remaining_centavos??summary.saldo_devedor_centavos??0);
+ const paidAmount=Math.max(0,totalAmount-remainingAmount);
+ $("#paid-count").textContent=currency(paidAmount);
+ $("#pending-count").textContent=currency(remainingAmount);
+ $("#total-count").textContent=currency(totalAmount);
+ $("#paid-label").textContent="Valor já pago";
+ $("#pending-label").textContent="Saldo em aberto";
+ $("#total-label").textContent="Valor da inscrição";
+ $("#installments-title").textContent=isCarnet?"Histórico de parcelas e pagamentos":"Situação do pagamento";
 
- const allPaid=Number(summary.total)>0&&Number(summary.pagas)===Number(summary.total);
- const cancelled=Number(summary.canceladas||0);
+ const allPaid=remainingAmount<=0;
  const overall=$("#overall-status");
- overall.textContent=allPaid?"PAGAMENTO QUITADO":cancelled?"PAGAMENTO PARCIAL / CANCELADO":"PAGAMENTO EM ABERTO";
+ overall.textContent=allPaid?"PAGAMENTO QUITADO":"PAGAMENTO EM ABERTO";
  overall.classList.toggle("is-paid",allPaid);
 
  const body=$("#installments-body");
  body.replaceChildren();
  if(isCarnet){
+  const previousPaid=Number(data.pagamento_extra_centavos||0);
+  if(previousPaid>0){
+   const row=document.createElement("tr");
+   addCell(row,"Pagamento anterior");
+   addCell(row,"—");
+   addCell(row,currency(previousPaid));
+   const statusCell=addCell(row,"");
+   const badge=document.createElement("span");
+   badge.className="lookup-payment-status is-paid";
+   badge.textContent="Pago";
+   statusCell.appendChild(badge);
+   addCell(row,date(data.pagamento_extra_paid_at));
+   body.appendChild(row);
+  }
   (data.parcelas||[]).forEach(part=>{
    const row=document.createElement("tr");
-   addCell(row,part.numero+"ª parcela");
+   addCell(row,part.numero+"ª parcela"+(part.status==="cancelada"?" (modalidade anterior)":""));
    addCell(row,date(part.vencimento));
    addCell(row,currency(part.valor_centavos));
    const statusCell=addCell(row,"");
@@ -108,13 +126,14 @@ function renderResult(data){
 }
 
 function renderPaymentMethodChange(data){
- const box=$("#method-change"),summary=data.resumo||{},inscription=data.inscricao;
- const pending=Number(summary.pendentes||0);
- const hasConfirmedPayment=Number(summary.pagas||0)>0||Number(data.pagamento?.paid_amount_centavos||0)>0;
- const allPaid=Number(summary.total)>0&&Number(summary.pagas)===Number(summary.total);
- box.hidden=allPaid||hasConfirmedPayment||pending<=0||inscription.status==="pago";
+ const box=$("#method-change"),inscription=data.inscricao;
+ const remaining=Number(data.saldo_devedor_centavos??data.pagamento?.remaining_centavos??0);
+ box.hidden=remaining<=0||inscription.status==="cancelado"||inscription.status==="estornado";
  $("#method-change-options").hidden=true;
  $("#method-change-message").hidden=true;
+ document.querySelectorAll("[data-method]").forEach(button=>{
+  button.hidden=button.dataset.method===inscription.metodo_pagamento;
+ });
 }
 async function changePaymentMethod(method,button){
  const cpf=digits($("#lookup-cpf").value);
@@ -122,22 +141,34 @@ async function changePaymentMethod(method,button){
  const buttons=[...document.querySelectorAll("[data-method]")];
  buttons.forEach(item=>item.disabled=true);
  button.classList.add("is-loading");
- showMethodChangeMessage("Atualizando sua modalidade de pagamento. Aguarde.");
+ showMethodChangeMessage("Atualizando sua modalidade e recalculando o saldo. Aguarde.");
  try{
-  const result=await apiCall({action:"change_payment_method",cpf,method});
-  if(method==="carne"){
-   showMethodChangeMessage("Pronto! Sua inscrição agora está no carnê, dividido em 3 parcelas.");
-   await performLookup(cpf);
-   showMethodChangeMessage("Sua modalidade foi alterada para carnê. As 3 parcelas já estão disponíveis.");
-   return;
+  const changed=await apiCall({action:"change_payment_method",cpf,method});
+  if(method==="pix"||method==="cartao"){
+   sessionStorage.setItem("acamp_online_payment_cpf",cpf);
+   try{
+    const checkout=await apiCall({action:"create_online_payment",cpf,payment_option:"full",preferred_method:method});
+    if(!checkout.checkout_url)throw new Error("A InfinitePay não retornou o link de pagamento.");
+    location.assign(checkout.checkout_url);
+    return;
+   }catch(checkoutError){
+    await performLookup(cpf);
+    showMethodChangeMessage("Sua modalidade foi alterada para "+(method==="pix"?"Pix":"cartão")+", mas não foi possível abrir o checkout agora. Use o botão de pagamento online para tentar novamente. "+(checkoutError.message||""),true);
+    return;
+   }
   }
-  sessionStorage.setItem("acamp_online_payment_cpf",cpf);
-  const checkout=await apiCall({action:"create_online_payment",cpf,payment_option:"full"});
-  if(!checkout.checkout_url)throw new Error("A InfinitePay não retornou o link de pagamento.");
-  location.assign(checkout.checkout_url);
+  await performLookup(cpf);
+  if(method==="carne"){
+   const count=Number(changed.installments_count||0);
+   showMethodChangeMessage("Pronto! Sua inscrição agora está no carnê. O saldo restante foi dividido em "+count+" parcela(s), preservando tudo o que você já pagou.");
+  }else{
+   showMethodChangeMessage("Pronto! Sua inscrição agora está em espécie. Os pagamentos anteriores foram preservados e o saldo restante será pago presencialmente à equipe.");
+  }
  }catch(error){
+  await performLookup(cpf).catch(()=>{});
   showMethodChangeMessage(error.message||"Não foi possível alterar a modalidade. Tente novamente.",true);
-  buttons.forEach(item=>item.disabled=false);
+ }finally{
+  document.querySelectorAll("[data-method]").forEach(item=>item.disabled=false);
   button.classList.remove("is-loading");
  }
 }
@@ -150,8 +181,9 @@ function showOnlinePaymentMessage(message,isError=false){
 }
 function renderOnlinePayment(data){
  const box=$("#online-payment"),inscription=data.inscricao,summary=data.resumo||{};
+ const remaining=Number(data.saldo_devedor_centavos??data.pagamento?.remaining_centavos??0);
  const pending=Number(summary.pendentes||0);
- if(!pending||inscription.status==="pago"){box.hidden=true;return;}
+ if(remaining<=0||inscription.status==="pago"||inscription.metodo_pagamento==="especie"){box.hidden=true;return;}
  box.hidden=false;$("#online-pay-options").hidden=true;showOnlinePaymentMessage("");
  const options=[];
  if(inscription.metodo_pagamento==="carne"){
@@ -177,7 +209,9 @@ async function startOnlinePayment(option,button){
  showOnlinePaymentMessage("Estamos gerando seu checkout seguro na InfinitePay. Aguarde.");
  try{
   sessionStorage.setItem("acamp_online_payment_cpf",cpf);
-  const result=await apiCall({action:"create_online_payment",cpf,payment_option:option});
+  const request={action:"create_online_payment",cpf,payment_option:option};
+  if(currentPaymentMethod==="pix"||currentPaymentMethod==="cartao")request.preferred_method=currentPaymentMethod;
+  const result=await apiCall(request);
   if(!result.checkout_url)throw new Error("A InfinitePay não retornou o link de pagamento.");
   location.assign(result.checkout_url);
  }catch(error){
