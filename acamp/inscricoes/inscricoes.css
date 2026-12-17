@@ -21,3 +21,10 @@
 .registration-page button:disabled{cursor:wait;opacity:.58}
 
 .receipt-download-button{margin:18px 0 10px}.success-actions #pay-first-installment{background:transparent;border-color:rgba(255,255,255,.3);color:rgba(255,255,255,.9)}.success-actions #pay-first-installment:hover{background:rgba(255,255,255,.08)}
+
+.carnet-date-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0 6px}
+.carnet-date-field{min-width:0;padding:12px;border:1px solid rgba(255,255,255,.12);background:rgba(0,0,0,.12)}
+.carnet-date-field .field{display:grid;gap:8px;margin:0}
+.carnet-date-field input[type=date]{width:100%;min-height:46px}
+.carnet-date-field .field-help{margin:8px 0 0;font-size:12px}
+@media(max-width:560px){.carnet-date-fields{grid-template-columns:1fr}}
