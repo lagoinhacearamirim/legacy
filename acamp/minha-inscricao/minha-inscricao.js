@@ -30,6 +30,12 @@ function date(value){
 function methodName(value){
  return ({pix:"Cartão ou Pix (online)",cartao:"Cartão",especie:"Espécie",carne:"Carnê"})[value]||"Pagamento";
 }
+const CARNET_LIMITS=["2026-12-24","2027-01-20","2027-02-02"];
+function today(){return new Intl.DateTimeFormat("en-CA",{timeZone:"America/Fortaleza",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());}
+function availableCarnetSlots(){return CARNET_LIMITS.filter(due=>due>=today());}
+function recommendedDate(due){const [y,m,d]=due.split("-").map(Number);const dateValue=new Date(Date.UTC(y,m-1,d-3));while(dateValue.getUTCDay()===0||dateValue.getUTCDay()===6)dateValue.setUTCDate(dateValue.getUTCDate()-1);const suggested=dateValue.toISOString().slice(0,10);return suggested<today()?today():suggested;}
+function moneyDate(value){return date(value);}
+let currentCarnetDueDates=[];
 function statusName(status){
  return ({paga:"Paga",pago:"Pago",pendente:"Pendente",aguardando:"Aguardando pagamento",cancelada:"Cancelada",cancelado:"Cancelado",estornado:"Estornado",falhou:"Não confirmado",parcial:"Pagamento parcial"})[status]||"Pendente";
 }
@@ -95,13 +101,16 @@ function renderResult(data){
    const row=document.createElement("tr");
    addCell(row,part.numero+"ª parcela"+(part.status==="cancelada"?" (modalidade anterior)":""));
    addCell(row,date(part.vencimento));
-   addCell(row,currency(part.valor_centavos));
+   const paidPart=Number(part.valor_pago_centavos||0),balance=Number(part.saldo_centavos??part.valor_centavos??0);
+   addCell(row,currency(part.valor_centavos)+(paidPart>0?" · "+currency(paidPart)+" pagos · "+currency(balance)+" restantes":""));
    const statusCell=addCell(row,"");
    const badge=document.createElement("span");
-   badge.className="lookup-payment-status"+(part.status==="paga"?" is-paid":"");
-   badge.textContent=statusName(part.status);
+   badge.className="lookup-payment-status"+(balance<=0?" is-paid":"");
+   badge.textContent=balance<=0?"Paga":paidPart>0?"Pagamento parcial":"Pendente";
    statusCell.appendChild(badge);
-   addCell(row,date(part.pago_at));
+   addCell(row,part.recomendacao_pagamento?date(part.recomendacao_pagamento):"—");
+   const history=(part.historico_pagamentos||[]).map(item=>currency(item.valor_centavos)+" em "+date(item.data_pagamento)).join(" · ");
+   addCell(row,history||date(part.pago_at));
    body.appendChild(row);
   });
  }else{
@@ -132,10 +141,10 @@ function renderPaymentMethodChange(data){
  $("#method-change-options").hidden=true;
  $("#method-change-message").hidden=true;
  document.querySelectorAll("[data-method]").forEach(button=>{
-  button.hidden=button.dataset.method===inscription.metodo_pagamento;
+  button.hidden=button.dataset.method===inscription.metodo_pagamento && button.dataset.method!=="carne";
  });
 }
-async function changePaymentMethod(method,button){
+async function changePaymentMethod(method,button,dueDates=[]){
  const cpf=digits($("#lookup-cpf").value);
  if(cpf.length!==11){showMethodChangeMessage("Consulte novamente sua inscrição antes de alterar a modalidade.",true);return;}
  const buttons=[...document.querySelectorAll("[data-method]")];
@@ -143,7 +152,7 @@ async function changePaymentMethod(method,button){
  button.classList.add("is-loading");
  showMethodChangeMessage("Atualizando sua modalidade e recalculando o saldo. Aguarde.");
  try{
-  const changed=await apiCall({action:"change_payment_method",cpf,method});
+  const changed=await apiCall({action:"change_payment_method",cpf,method,...(method==="carne"?{due_dates:dueDates}:{})});
   if(method==="pix"||method==="cartao"){
    sessionStorage.setItem("acamp_online_payment_cpf",cpf);
    try{
@@ -187,13 +196,14 @@ function renderOnlinePayment(data){
  box.hidden=false;$("#online-pay-options").hidden=true;showOnlinePaymentMessage("");
  const options=[];
  if(inscription.metodo_pagamento==="carne"){
-  const parts=(data.parcelas||[]).filter(p=>p.status==="pendente");
-  const one=parts.slice(0,1).reduce((sum,p)=>sum+Number(p.valor_centavos),0);
-  const full=parts.reduce((sum,p)=>sum+Number(p.valor_centavos),0);
+  const parts=(data.parcelas||[]).filter(p=>p.status==="pendente"&&Number(p.saldo_centavos??p.valor_centavos)>0);
+  const balance=part=>Math.max(0,Number(part.saldo_centavos??part.valor_centavos??0));
+  const one=parts.slice(0,1).reduce((sum,p)=>sum+balance(p),0);
+  const full=parts.reduce((sum,p)=>sum+balance(p),0);
   if(parts.length===1)options.push({option:"one",label:"Pagar última parcela",amount:one});
   else{
    options.push({option:"one",label:"Pagar uma parcela",amount:one});
-   if(parts.length>=3)options.push({option:"two",label:"Pagar duas parcelas",amount:parts.slice(0,2).reduce((sum,p)=>sum+Number(p.valor_centavos),0)});
+   if(parts.length>=3)options.push({option:"two",label:"Pagar duas parcelas",amount:parts.slice(0,2).reduce((sum,p)=>sum+balance(p),0)});
    options.push({option:"full",label:"Pagar integralmente",amount:full});
   }
  }else{
@@ -221,6 +231,49 @@ async function startOnlinePayment(option,button){
  }
 }
 
+function openCarnetSchedule(button){
+ const slots=availableCarnetSlots(),select=$("#carnet-schedule-count"),current=Number(($("#total-count").textContent||"").replace(/\D/g,""))||0;
+ select.innerHTML='<option value="">Selecione</option>'+Array.from({length:slots.length},(_,i)=>'<option value="'+(i+1)+'">'+(i+1)+' '+(i===0?'parcela':'parcelas')+'</option>').join("");
+ select.value=String(Math.max(1,Math.min(slots.length,Number(currentPaymentMethod==="carne"?$("#total-count").dataset.installments||slots.length:slots.length))));
+ currentCarnetDueDates=[];
+ for(let i=1;i<=3;i++){
+  const label=$("#schedule-field-"+i),input=$("#schedule-date-"+i),slot=slots[i-1];
+  label.hidden=!slot;input.required=Boolean(slot);
+  if(!slot){input.value="";continue;}
+  input.min=today();input.max=slot;
+  input.value=recommendedDate(slot);
+ }
+ updateCarnetScheduleFields();
+ $("#carnet-schedule-dialog").showModal();
+}
+function updateCarnetScheduleFields(){
+ const slots=availableCarnetSlots(),count=Number($("#carnet-schedule-count").value||0);
+ for(let i=1;i<=3;i++){
+  const wrapper=$("#schedule-field-"+i),input=$("#schedule-date-"+i),visible=i<=count&&Boolean(slots[i-1]);
+  wrapper.hidden=!visible;input.required=visible;
+  if(!visible)continue;
+  const prev=i>1?$("#schedule-date-"+(i-1)).value:"";
+  input.min=prev?new Date(new Date(prev+"T00:00:00Z").getTime()+86400000).toISOString().slice(0,10):today();
+  input.max=slots[i-1];
+  if(!input.value||input.value<input.min||input.value>input.max)input.value=Math.max(Date.parse(recommendedDate(slots[i-1])+"T00:00:00Z"),Date.parse(input.min+"T00:00:00Z"))===Date.parse(recommendedDate(slots[i-1])+"T00:00:00Z")?recommendedDate(slots[i-1]):input.min;
+ }
+ $("#carnet-schedule-help").textContent=slots.length<3?"A primeira data disponível é "+date(slots[0])+". O carnê permite até "+slots.length+" parcela(s) agora.":"Limites máximos: 24/12/2026, 20/01/2027 e 02/02/2027. Sugestões: alguns dias antes de cada limite.";
+}
+$("#carnet-schedule-count").addEventListener("change",updateCarnetScheduleFields);
+for(let i=1;i<=3;i++)$("#schedule-date-"+i).addEventListener("change",()=>{for(let later=i+1;later<=3;later++)$("#schedule-date-"+later).value="";updateCarnetScheduleFields();});
+$("#carnet-schedule-cancel").addEventListener("click",()=>$("#carnet-schedule-dialog").close());
+$("#carnet-schedule-form").addEventListener("submit",async event=>{
+ event.preventDefault();
+ const count=Number($("#carnet-schedule-count").value||0),slots=availableCarnetSlots(),dates=[];
+ if(!count||count>slots.length){showMethodChangeMessage("Escolha uma quantidade de parcelas disponível.",true);return;}
+ let prev="";
+ for(let i=1;i<=count;i++){const value=$("#schedule-date-"+i).value;if(!value||value<today()||value>slots[i-1]||(prev&&value<=prev)){showMethodChangeMessage("Confira as datas e os vencimentos-limite.",true);return;}dates.push(value);prev=value;}
+ const button=$("#carnet-schedule-save");button.disabled=true;button.textContent="Salvando...";
+ try{
+  await changePaymentMethod("carne",button,dates);
+  $("#carnet-schedule-dialog").close();
+ }finally{button.disabled=false;button.textContent="Salvar datas ↗";}
+});
 async function apiCall(body){
  const response=await fetch(API_URL+"/functions/v1/acamp-api",{method:"POST",headers:{"Content-Type":"application/json",apikey:PUBLIC_KEY,Authorization:"Bearer "+PUBLIC_KEY},body:JSON.stringify(body)});
  const data=await response.json().catch(()=>({}));
@@ -253,7 +306,8 @@ $("#online-pay-toggle").addEventListener("click",()=>{$("#online-pay-options").h
 $("#method-change-toggle").addEventListener("click",()=>{$("#method-change-options").hidden=!$("#method-change-options").hidden;});
 $("#method-change-options").addEventListener("click",event=>{
  const button=event.target.closest("[data-method]");if(!button)return;
- changePaymentMethod(button.dataset.method,button);
+ if(button.dataset.method==="carne")openCarnetSchedule(button);
+ else changePaymentMethod(button.dataset.method,button);
 });
 $("#payment-options").addEventListener("click",event=>{
  const button=event.target.closest("[data-pay-option]");if(!button)return;
