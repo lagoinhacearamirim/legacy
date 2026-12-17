@@ -143,3 +143,14 @@
 @media(max-width:600px){.method-change{padding:15px}.method-change-options{grid-template-columns:1fr}}
 
 .method-change-option[hidden]{display:none}
+
+.lookup-table-scroll table{min-width:760px}
+.carnet-schedule-dialog{width:min(520px,calc(100% - 28px));max-height:calc(100dvh - 32px);overflow:auto;border:1px solid rgba(255,255,255,.18);background:#232720;color:var(--color-paper-bright);padding:24px}
+.carnet-schedule-dialog::backdrop{background:rgba(0,0,0,.72);backdrop-filter:blur(5px)}
+.carnet-schedule-dialog h3{margin:10px 0;color:var(--color-paper-bright);font:400 28px/1.05 var(--font-display)}
+.carnet-schedule-dialog .step-description{font-size:12px}
+.carnet-schedule-dialog form{display:grid;gap:14px}
+.carnet-schedule-dialog .field{display:grid;gap:7px}
+.carnet-schedule-dialog input,.carnet-schedule-dialog select{width:100%;min-height:44px}
+.carnet-schedule-dates{display:grid;gap:10px}
+.carnet-schedule-dates label{padding:12px;border:1px solid rgba(255,255,255,.12);background:rgba(0,0,0,.12)}
