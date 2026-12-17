@@ -30,7 +30,7 @@ function drawList(){
  if(r.metodo_pagamento==="carne"){details=parts.slice().sort((a,b)=>a.numero-b.numero).map(p=>{
   const paid=installmentPaid(p),balance=Math.max(0,Number(p.valor_centavos)-paid),entries=(p.inscricao_parcela_pagamentos||[]);
   const recommendation=p.status==="pendente"&&balance>0?" · Sugestão: "+date(recommendedPaymentDate(p.vencimento)):"";
-  const history=entries.map(item=>money(item.valor_centavos)+" em "+date(item.data_pagamento)).join(" · ");
+  const history=entries.map(item=>money(item.valor_centavos)+" em "+date(item.data_pagamento)).join(" · ")||(p.status==="paga"&&p.pago_at?"Confirmado em "+date(p.pago_at):"");
   const state=p.status==="cancelada"?"Cancelada":balance<=0?"Paga":paid>0?"Parcial":"Pendente";
   return '<div class="installment-row"><div class="installment-detail"><strong>'+p.numero+"ª parcela · "+state+'</strong><span>Limite: '+date(p.vencimento)+' · Valor: '+money(p.valor_centavos)+'</span><span>Pago: '+money(paid)+' · Falta: '+money(balance)+recommendation+'</span>'+(history?'<small>Histórico: '+escape(history)+'</small>':'')+'</div>'+(balance>0&&p.status==="pendente"?'<button data-record-payment="'+p.id+'">Registrar pagamento</button>':"")+"</div>";
  }).join("");}
