@@ -1,7 +1,7 @@
 const API_URL="https://pmbzwbbofczahnckgjcq.supabase.co";
 const PUBLIC_KEY="sb_publishable_N-BCEx_6Rqozppa8rrhKJQ_2dJMcKuu";
 const $=selector=>document.querySelector(selector);
-let currentPaymentMethod=null;
+let currentPaymentMethod=null,currentInstallmentCount=0;
 const digits=value=>String(value||"").replace(/\D/g,"");
 
 function validCpf(raw){
@@ -57,6 +57,7 @@ function renderResult(data){
  const summary=data.resumo||{total:0,pagas:0,pendentes:0};
  const isCarnet=inscription.metodo_pagamento==="carne";
  currentPaymentMethod=inscription.metodo_pagamento;
+ currentInstallmentCount=Number(inscription.parcelas||0);
  const firstName=String(inscription.nome_completo||"participante").trim().split(/\s+/)[0];
  $("#participant-first-name").textContent=firstName;
  $("#participant-name").textContent=inscription.nome_completo||"—";
@@ -232,9 +233,9 @@ async function startOnlinePayment(option,button){
 }
 
 function openCarnetSchedule(button){
- const slots=availableCarnetSlots(),select=$("#carnet-schedule-count"),current=Number(($("#total-count").textContent||"").replace(/\D/g,""))||0;
+ const slots=availableCarnetSlots(),select=$("#carnet-schedule-count");
  select.innerHTML='<option value="">Selecione</option>'+Array.from({length:slots.length},(_,i)=>'<option value="'+(i+1)+'">'+(i+1)+' '+(i===0?'parcela':'parcelas')+'</option>').join("");
- select.value=String(Math.max(1,Math.min(slots.length,Number(currentPaymentMethod==="carne"?$("#total-count").dataset.installments||slots.length:slots.length))));
+ select.value=String(Math.max(1,Math.min(slots.length,currentPaymentMethod==="carne"&&currentInstallmentCount?currentInstallmentCount:slots.length)));
  currentCarnetDueDates=[];
  for(let i=1;i<=3;i++){
   const label=$("#schedule-field-"+i),input=$("#schedule-date-"+i),slot=slots[i-1];
