@@ -170,3 +170,11 @@
 .admin-carnet-dates label{padding:10px;border:1px solid #e5e1d7;background:#fff}
 .admin-carnet-schedule[hidden],.admin-carnet-dates [hidden]{display:none}
 @media(max-width:520px){.admin-carnet-dates{grid-template-columns:1fr}.installment-row{align-items:stretch;flex-direction:column}}
+
+
+/* Confirmação explícita antes de registrar uma parcela como paga */
+.installment-confirm-message{margin:0;color:#343831;font-size:14px;font-weight:700;line-height:1.65}
+#installment-confirm-dialog{z-index:1002}
+#installment-confirm-dialog::backdrop{background:#171816aa;backdrop-filter:blur(3px)}
+#installment-confirm-confirm{min-width:170px}
+@media(max-width:700px){#installment-confirm-confirm{width:100%}}
