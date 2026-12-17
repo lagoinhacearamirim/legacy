@@ -76,7 +76,7 @@
           </div>
           <div class="lookup-table-scroll">
             <table>
-              <thead><tr><th>Parcela</th><th>Vencimento</th><th>Valor</th><th>Situação</th><th>Pago em</th></tr></thead>
+              <thead><tr><th>Parcela</th><th>Vencimento-limite</th><th>Valor e saldo</th><th>Situação</th><th>Recomendação</th><th>Pagamentos registrados</th></tr></thead>
               <tbody id="installments-body"></tbody>
             </table>
           </div>
@@ -94,6 +94,27 @@
           <p class="method-change-message" id="method-change-message" role="status" aria-live="polite" hidden></p>
           <small class="method-change-warning">Pagamentos confirmados não são apagados. Se houver um checkout InfinitePay ainda em aberto, conclua-o ou aguarde a confirmação/encerramento pela operadora antes de trocar a modalidade.</small>
         </section>
+
+        <dialog class="carnet-schedule-dialog" id="carnet-schedule-dialog">
+          <form id="carnet-schedule-form">
+            <p class="registration-status">AJUSTAR CARNÊ</p>
+            <h3>Escolha as datas das parcelas.</h3>
+            <p class="step-description">Cada data pode ser escolhida livremente, respeitando o limite de cada parcela. A alteração só é permitida antes de qualquer pagamento ser registrado.</p>
+            <label class="field">Quantidade de parcelas
+              <select id="carnet-schedule-count" required><option value="">Selecione</option></select>
+            </label>
+            <div class="carnet-schedule-dates" id="carnet-schedule-dates">
+              <label class="field" id="schedule-field-1">Data da 1ª parcela<input id="schedule-date-1" type="date"></label>
+              <label class="field" id="schedule-field-2" hidden>Data da 2ª parcela<input id="schedule-date-2" type="date"></label>
+              <label class="field" id="schedule-field-3" hidden>Data da 3ª parcela<input id="schedule-date-3" type="date"></label>
+            </div>
+            <p class="field-help" id="carnet-schedule-help"></p>
+            <div class="lookup-actions">
+              <button type="button" class="wizard-back" id="carnet-schedule-cancel">Cancelar</button>
+              <button type="submit" class="wizard-next" id="carnet-schedule-save">Salvar datas <span>↗</span></button>
+            </div>
+          </form>
+        </dialog>
 
         <section class="online-payment" id="online-payment" hidden>
           <div class="online-payment-heading"><div><p class="registration-status">PAGAMENTO ONLINE</p><h3>Regularize sua inscrição.</h3><p id="online-payment-description">Escolha como deseja pagar o valor que ainda está em aberto.</p></div><span class="online-payment-icon" aria-hidden="true">↗</span></div>
