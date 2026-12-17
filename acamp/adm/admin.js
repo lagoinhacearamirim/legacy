@@ -1,6 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.58.0";
 const API="https://pmbzwbbofczahnckgjcq.supabase.co",KEY="sb_publishable_N-BCEx_6Rqozppa8rrhKJQ_2dJMcKuu";
-const sb=createClient(API,KEY),$=s=>document.querySelector(s);let rows=[],method="all",status="all",charts={},excludedPairs=new Set(),duplicateGroups=[],activeMergeGroup=null,activePaymentMethodRegistration=null,activeInstallmentPayment=null;
+const sb=createClient(API,KEY),$=s=>document.querySelector(s);let rows=[],method="all",status="all",charts={},excludedPairs=new Set(),duplicateGroups=[],activeMergeGroup=null,activePaymentMethodRegistration=null,activeInstallmentPayment=null,activeInstallmentConfirmation=null;
 function alertMsg(msg,login=false){const el=login?$("#login-error"):$("#admin-alert");el.textContent=msg||"";el.hidden=!msg;}
 function money(c){return new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"}).format((Number(c)||0)/100);}
 function norm(s){return String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/\s+/g,"");}
@@ -175,16 +175,25 @@ async function saveRecordPayment(){
  const amount=Math.round(Number($("#record-payment-amount").value)*100),paidDate=$("#record-payment-date").value;
  if(!Number.isInteger(amount)||amount<1||amount>activeInstallmentPayment.balance){alertMsg("Informe um valor válido, até o saldo da parcela.");return;}
  if(!paidDate||paidDate>today()){alertMsg("Informe uma data de pagamento válida.");return;}
- const button=$("#record-payment-confirm");button.disabled=true;button.textContent="Registrando...";
+ activeInstallmentConfirmation={amount,paidDate};
+ $("#installment-confirm-message").textContent="Tem certeza que deseja confirmar o pagamento da parcela "+activeInstallmentPayment.part.numero+" da inscrição de "+activeInstallmentPayment.registration.nome_completo+"?";
+ $("#installment-confirm-details").textContent="Valor: "+money(amount)+" · Data do pagamento: "+date(paidDate);
+ $("#installment-confirm-dialog").showModal();
+}
+async function confirmRecordPayment(){
+ if(!activeInstallmentPayment||!activeInstallmentConfirmation)return;
+ const {amount,paidDate}=activeInstallmentConfirmation;
+ const button=$("#installment-confirm-confirm");button.disabled=true;button.textContent="Confirmando...";
  try{
   await call("admin_record_installment_payment",{parcela_id:activeInstallmentPayment.part.id,valor_centavos:amount,data_pagamento:paidDate});
+  $("#installment-confirm-dialog").close();
   $("#record-payment-dialog").close();
   const name=activeInstallmentPayment.registration.nome_completo;
-  activeInstallmentPayment=null;
+  activeInstallmentPayment=null;activeInstallmentConfirmation=null;
   await refresh();
   alertMsg("Pagamento de "+money(amount)+" registrado para "+name+". O saldo foi recalculado.");
  }catch(err){alertMsg(err.message);}
- finally{button.disabled=false;button.textContent="Registrar pagamento";}
+ finally{button.disabled=false;button.textContent="Confirmar pagamento";}
 }
 function chart(id,type,labels,data,colors){
  if(charts[id])charts[id].destroy();
@@ -288,6 +297,10 @@ $("#payment-method-form").addEventListener("submit",async e=>{e.preventDefault()
 $("#record-payment-cancel").addEventListener("click",()=>$("#record-payment-dialog").close());
 $("#record-payment-close").addEventListener("click",()=>$("#record-payment-dialog").close());
 $("#record-payment-form").addEventListener("submit",async e=>{e.preventDefault();await saveRecordPayment();});
+$("#installment-confirm-cancel").addEventListener("click",()=>$("#installment-confirm-dialog").close());
+$("#installment-confirm-cancel-bottom").addEventListener("click",()=>$("#installment-confirm-dialog").close());
+$("#installment-confirm-dialog").addEventListener("close",()=>{activeInstallmentConfirmation=null;});
+$("#installment-confirm-form").addEventListener("submit",async e=>{e.preventDefault();await confirmRecordPayment();});
 
 $("#download-attendance").addEventListener("click",()=>{
  const JsPDF=window.jspdf?.jsPDF;
