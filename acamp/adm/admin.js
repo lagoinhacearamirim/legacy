@@ -109,8 +109,8 @@ async function mergeActiveGroup(){
 }
 function updateAdminCarnetFields(){
  const box=$("#admin-carnet-schedule"),carne=$("#payment-method-select").value==="carne",slots=availableCarnetSlots(),select=$("#admin-carnet-count"),old=Number(select.value||0);
- box.hidden=!carne;
- if(!carne)return;
+ box.hidden=!carne;select.required=carne;
+ if(!carne){for(let i=1;i<=3;i++)$("#admin-date-"+i).required=false;return;}
  select.innerHTML=Array.from({length:slots.length},(_,i)=>'<option value="'+(i+1)+'">'+(i+1)+' '+(i===0?'parcela':'parcelas')+'</option>').join("");
  select.value=String(old>0&&old<=slots.length?old:slots.length);
  for(let i=1;i<=3;i++){
