@@ -147,7 +147,7 @@ function renderPaymentMethodChange(data){
 }
 async function changePaymentMethod(method,button,dueDates=[]){
  const cpf=digits($("#lookup-cpf").value);
- if(cpf.length!==11){showMethodChangeMessage("Consulte novamente sua inscrição antes de alterar a modalidade.",true);return;}
+ if(cpf.length!==11){showMethodChangeMessage("Consulte novamente sua inscrição antes de alterar a modalidade.",true);return false;}
  const buttons=[...document.querySelectorAll("[data-method]")];
  buttons.forEach(item=>item.disabled=true);
  button.classList.add("is-loading");
@@ -174,9 +174,11 @@ async function changePaymentMethod(method,button,dueDates=[]){
   }else{
    showMethodChangeMessage("Pronto! Sua inscrição agora está em espécie. Os pagamentos anteriores foram preservados e o saldo restante será pago presencialmente à equipe.");
   }
+  return true;
  }catch(error){
   await performLookup(cpf).catch(()=>{});
   showMethodChangeMessage(error.message||"Não foi possível alterar a modalidade. Tente novamente.",true);
+  return false;
  }finally{
   document.querySelectorAll("[data-method]").forEach(item=>item.disabled=false);
   button.classList.remove("is-loading");
@@ -271,8 +273,8 @@ $("#carnet-schedule-form").addEventListener("submit",async event=>{
  for(let i=1;i<=count;i++){const value=$("#schedule-date-"+i).value;if(!value||value<today()||value>slots[i-1]||(prev&&value<=prev)){showMethodChangeMessage("Confira as datas e os vencimentos-limite.",true);return;}dates.push(value);prev=value;}
  const button=$("#carnet-schedule-save");button.disabled=true;button.textContent="Salvando...";
  try{
-  await changePaymentMethod("carne",button,dates);
-  $("#carnet-schedule-dialog").close();
+  const saved=await changePaymentMethod("carne",button,dates);
+  if(saved)$("#carnet-schedule-dialog").close();
  }finally{button.disabled=false;button.textContent="Salvar datas ↗";}
 });
 async function apiCall(body){
