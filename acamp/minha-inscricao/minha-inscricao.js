@@ -183,7 +183,7 @@ function renderOnlinePayment(data){
  const box=$("#online-payment"),inscription=data.inscricao,summary=data.resumo||{};
  const remaining=Number(data.saldo_devedor_centavos??data.pagamento?.remaining_centavos??0);
  const pending=Number(summary.pendentes||0);
- if(remaining<=0||inscription.status==="pago"||inscription.metodo_pagamento==="especie"){box.hidden=true;return;}
+ if(remaining<=0||inscription.metodo_pagamento==="especie"){box.hidden=true;return;}
  box.hidden=false;$("#online-pay-options").hidden=true;showOnlinePaymentMessage("");
  const options=[];
  if(inscription.metodo_pagamento==="carne"){
