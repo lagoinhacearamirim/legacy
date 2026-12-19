@@ -122,7 +122,7 @@ function updateAdminCarnetFields(){
   input.max=limit;
   if(!input.value||input.value<input.min||input.value>input.max)input.value=recommendedPaymentDate(limit)<input.min?input.min:recommendedPaymentDate(limit);
  }
- $("#admin-carnet-hint").textContent=slots.length<3?"Prazos disponíveis a partir de hoje: "+slots.map(date).join(", ")+". Recomendação: 3 dias antes, antecipando para sexta quando cair no fim de semana.":"Limites: 24/12/2026, 20/01/2027 e 02/02/2027. Recomendação: 3 dias antes, antecipando para sexta quando cair no fim de semana.";
+ $("#admin-carnet-hint").textContent=slots.length<3?"Prazos disponíveis a partir de hoje: "+slots.map(date).join(", ")+". Recomendação: 3 dias antes, antecipando para sexta quando cair no fim de semana.":"Limites: 31/12/2026, 10/01/2027 e 02/02/2027. Recomendação: 3 dias antes, antecipando para sexta quando cair no fim de semana.";
 }
 function openPaymentMethodDialog(id){
  activePaymentMethodRegistration=rows.find(r=>r.id===id);
