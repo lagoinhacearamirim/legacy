@@ -11,6 +11,7 @@ const CARNET_LIMITS=["2026-12-31","2027-01-10","2027-02-02"];
 function availableCarnetSlots(){return CARNET_LIMITS.filter(d=>d>=today());}
 function recommendedPaymentDate(due){const [y,m,d]=due.split("-").map(Number);const v=new Date(Date.UTC(y,m-1,d-3));while(v.getUTCDay()===0||v.getUTCDay()===6)v.setUTCDate(v.getUTCDate()-1);const result=v.toISOString().slice(0,10);return result<today()?today():result;}
 function installmentPaid(part){const entries=part.inscricao_parcela_pagamentos||[],logged=entries.reduce((sum,p)=>sum+Number(p.valor_centavos||0),0);return part.status==="paga"?Number(part.valor_centavos):Math.min(Number(part.valor_centavos),logged);}
+function installmentCreditApplied(registration,part){let credit=Number(registration.credito_centavos||0);const ordered=(registration.inscricao_parcelas||[]).filter(p=>p.status!=="cancelada").slice().sort((a,b)=>a.numero-b.numero);for(const item of ordered){const balance=Math.max(0,Number(item.valor_centavos)-installmentPaid(item)),applied=Math.min(balance,credit);credit-=applied;if(item.id===part.id)return applied;}return 0;}
 function summary(r){const payments=r.pagamentos||[],parts=r.inscricao_parcelas||[],paidByPayments=payments.filter(p=>p.status==="pago"&&!(p.provedor==="manual"&&p.metodo_pagamento==="carne")&&!(Array.isArray(p.payload_checkout?.installment_ids)&&p.payload_checkout.installment_ids.length>0)).reduce((sum,p)=>sum+Number(p.paid_amount_centavos??p.amount_confirmado_centavos??p.valor_centavos??0),0),paidByParts=parts.reduce((sum,p)=>sum+installmentPaid(p),0),paidAmount=Math.min(Number(r.valor_total_centavos||0),paidByPayments+paidByParts+Number(r.credito_centavos||0)),remainingAmount=Math.max(0,Number(r.valor_total_centavos||0)-paidAmount),paid=remainingAmount===0;if(r.metodo_pagamento==="carne"){const active=parts.filter(x=>x.status!=="cancelada"),pending=active.filter(x=>installmentPaid(x)<Number(x.valor_centavos)).length,paidCount=active.filter(x=>installmentPaid(x)>=Number(x.valor_centavos)).length;return{paid,pending,paidCount,total:active.length,paidAmount,remainingAmount,label:paid?"Quitado":paidAmount>0?money(paidAmount)+" pagos · "+money(remainingAmount)+" em aberto":pending+" parcela(s) pendente(s)"};}return{paid,pending:paid?0:1,paidCount:paid?1:0,total:1,paidAmount,remainingAmount,label:paid?"Quitado":paidAmount>0?"Pagamento parcial":"Pendente"};}
 function filtered(){const q=norm($("#search-name").value);return rows.filter(r=>{if(q&&!norm(r.nome_completo).includes(q))return false;if(method!=="all"&&group(r.metodo_pagamento)!==method)return false;const s=summary(r);if(status==="paid"&&!s.paid)return false;if(status==="pending"&&s.paid)return false;if(status.startsWith("parts-")&&(r.metodo_pagamento!=="carne"||s.pending!==Number(status.split("-")[1])))return false;return true;});}
 function methodName(m){return({pix:"Pix",cartao:"Cartão",especie:"Espécie",carne:"Carnê"})[m]||m;}
@@ -28,11 +29,11 @@ function drawList(){
  const list=filtered();$("#list-count").textContent=list.length+" de "+rows.length+" inscrições";$("#empty-list").hidden=list.length>0;
  $("#registration-list").innerHTML=list.map(r=>{const s=summary(r),parts=r.inscricao_parcelas||[],payments=r.pagamentos||[];let details="";
  if(r.metodo_pagamento==="carne"){details=parts.slice().sort((a,b)=>a.numero-b.numero).map(p=>{
-  const paid=installmentPaid(p),balance=Math.max(0,Number(p.valor_centavos)-paid),entries=(p.inscricao_parcela_pagamentos||[]);
+  const paid=installmentPaid(p),credit=installmentCreditApplied(r,p),balance=Math.max(0,Number(p.valor_centavos)-paid-credit),entries=(p.inscricao_parcela_pagamentos||[]);
   const recommendation=p.status==="pendente"&&balance>0?" · Sugestão: "+date(recommendedPaymentDate(p.vencimento)):"";
   const history=entries.map(item=>money(item.valor_centavos)+" em "+date(item.data_pagamento)).join(" · ")||(p.status==="paga"&&p.pago_at?"Confirmado em "+date(p.pago_at):"");
   const state=p.status==="cancelada"?"Cancelada":balance<=0?"Paga":paid>0?"Parcial":"Pendente";
-  return '<div class="installment-row"><div class="installment-detail"><strong>'+p.numero+"ª parcela · "+state+'</strong><span>Limite: '+date(p.vencimento)+' · Valor: '+money(p.valor_centavos)+'</span><span>Pago: '+money(paid)+' · Falta: '+money(balance)+recommendation+'</span>'+(history?'<small>Histórico: '+escape(history)+'</small>':'')+'</div>'+(balance>0&&p.status==="pendente"?'<button data-record-payment="'+p.id+'">Registrar pagamento</button>':"")+"</div>";
+  return '<div class="installment-row"><div class="installment-detail"><strong>'+p.numero+"ª parcela · "+state+'</strong><span>Limite: '+date(p.vencimento)+' · Valor: '+money(p.valor_centavos)+'</span><span>Pago: '+money(paid)+' · Crédito aplicado: '+money(credit)+' · Falta: '+money(balance)+recommendation+'</span>'+(history?'<small>Histórico: '+escape(history)+'</small>':'')+'</div>'+(balance>0&&p.status==="pendente"?'<button data-record-payment="'+p.id+'">Registrar pagamento</button>':"")+"</div>";
  }).join("");}
  else if(r.metodo_pagamento==="especie"&&!s.paid){const p=payments.find(x=>x.metodo_pagamento==="especie"&&x.status==="aguardando");if(p)details='<button class="cash-paid-button" data-cash="'+p.id+'">Marcar como recebido</button>';}
  const contact='<div class="participant-contact"><span>'+escape(r.telefone)+'</span><span>'+escape(r.email)+'</span></div>';
@@ -158,7 +159,7 @@ function openRecordPaymentDialog(partId){
  const registration=rows.find(r=>(r.inscricao_parcelas||[]).some(p=>p.id===partId));
  const part=registration?.inscricao_parcelas?.find(p=>p.id===partId);
  if(!registration||!part)return;
- const paid=installmentPaid(part),balance=Math.max(0,Number(part.valor_centavos)-paid);
+ const paid=installmentPaid(part),credit=installmentCreditApplied(registration,part),balance=Math.max(0,Number(part.valor_centavos)-paid-credit);
  if(balance<=0)return;
  activeInstallmentPayment={registration,part,balance};
  $("#record-payment-participant").textContent=registration.nome_completo;
