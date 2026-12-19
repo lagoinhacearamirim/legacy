@@ -49,7 +49,7 @@ function showStep(n){step=n;steps.forEach(p=>p.hidden=Number(p.dataset.step)!==n
 function showIf(id,yes){$(id).hidden=!yes;}
 function updateGreeting(){const first=text(val("nome_completo")).split(/\s+/)[0]||"você";$("#greeting-name").textContent="Olá, "+first+"!";$("#greeting-ready").textContent=chosen("genero")==="F"?"Pronta":chosen("genero")==="M"?"Pronto":"Pronto(a)";}
 function updateReligious(){const ev=chosen("evangelico");showIf("#evangelical-fields",ev==="sim");showIf("#religion-fields",ev==="nao");const church=chosen("igreja_tipo");showIf("#lagoinha-fields",ev==="sim"&&church==="lagoinha");showIf("#other-church-field",ev==="sim"&&church==="outra_igreja");showIf("#other-lagoinha-field",ev==="sim"&&church==="lagoinha"&&chosen("igreja_unidade")==="outra_lagoinha");showIf("#religion-other-field",ev==="nao"&&chosen("religiao")==="outra");}
-const CARNET_LIMITS=[{date:"2026-12-24",label:"24/12/2026"},{date:"2027-01-20",label:"20/01/2027"},{date:"2027-02-02",label:"02/02/2027"}];
+const CARNET_LIMITS=[{date:"2026-12-31",label:"31/12/2026"},{date:"2027-01-10",label:"10/01/2027"},{date:"2027-02-02",label:"02/02/2027"}];
 function availableCarnetSlots(){const current=today();return CARNET_LIMITS.filter(slot=>slot.date>=current);}
 function recommendation(due){const [y,m,d]=due.split("-").map(Number);const day=new Date(Date.UTC(y,m-1,d-3));while(day.getUTCDay()===0||day.getUTCDay()===6)day.setUTCDate(day.getUTCDate()-1);const value=day.toISOString().slice(0,10);return value<today()?today():value;}
 function updateCarnetDateFields(){
@@ -69,7 +69,7 @@ function updateCarnetDateFields(){
   if(visible&&(!input.value||input.value< input.min||input.value>input.max))input.value=suggested<input.min?input.min:suggested;
   help.textContent="Sugestão para pagar: "+new Date(suggested+"T12:00:00").toLocaleDateString("pt-BR")+". Você pode escolher outra data antes do limite.";
  }
- $("#carnet-deadline-note").textContent=slots.length<3?"Como o primeiro prazo já passou, o carnê permite no máximo "+slots.length+" parcela(s), com os limites disponíveis a partir de hoje.":"Escolha as datas de pagamento. Limites: 24/12/2026, 20/01/2027 e 02/02/2027.";
+ $("#carnet-deadline-note").textContent=slots.length<3?"Como o primeiro prazo já passou, o carnê permite no máximo "+slots.length+" parcela(s), com os limites disponíveis a partir de hoje.":"Escolha as datas de pagamento. Limites: 31/12/2026, 10/01/2027 e 02/02/2027.";
 }
 function updatePayment(){const chosenMethod=chosen("metodo_pagamento"),carne=chosenMethod==="carne";showIf("#installment-options",carne);showIf("#checkout-method-note",chosenMethod==="pix");$("#installment-count").required=carne;if(carne)updateCarnetDateFields();else document.querySelectorAll("#carnet-date-fields input").forEach(input=>input.required=false);}
 function required(n,msg){if(!text(val(n)))throw new Error(msg);}
