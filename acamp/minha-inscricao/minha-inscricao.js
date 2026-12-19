@@ -103,7 +103,7 @@ function renderResult(data){
    addCell(row,part.numero+"ª parcela"+(part.status==="cancelada"?" (modalidade anterior)":""));
    addCell(row,date(part.vencimento));
    const paidPart=Number(part.valor_pago_centavos||0),balance=Number(part.saldo_centavos??part.valor_centavos??0);
-   addCell(row,currency(part.valor_centavos)+(paidPart>0?" · "+currency(paidPart)+" pagos · "+currency(balance)+" restantes":""));
+   addCell(row,currency(part.valor_centavos)+(paidPart>0?" · "+currency(paidPart)+" pagos":"")+(Number(part.credito_aplicado_centavos||0)>0?" · "+currency(part.credito_aplicado_centavos)+" de crédito aplicado":"")+(balance>0?" · "+currency(balance)+" restantes":""));
    const statusCell=addCell(row,"");
    const badge=document.createElement("span");
    badge.className="lookup-payment-status"+(balance<=0?" is-paid":"");
