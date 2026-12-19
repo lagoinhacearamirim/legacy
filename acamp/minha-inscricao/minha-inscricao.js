@@ -78,7 +78,7 @@ function renderResult(data){
 
  const allPaid=remainingAmount<=0;
  const overall=$("#overall-status");
- overall.textContent=allPaid?"PAGAMENTO QUITADO":"PAGAMENTO EM ABERTO";
+ overall.textContent=(allPaid?"PAGAMENTO QUITADO":"PAGAMENTO EM ABERTO")+(Number(data.devolucao_pendente_centavos||inscription.devolucao_pendente_centavos||0)>0?" · DEVOLUÇÃO PENDENTE: "+currency(Number(data.devolucao_pendente_centavos||inscription.devolucao_pendente_centavos)):"");
  overall.classList.toggle("is-paid",allPaid);
 
  const body=$("#installments-body");
