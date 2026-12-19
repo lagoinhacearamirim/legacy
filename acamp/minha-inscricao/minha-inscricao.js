@@ -30,7 +30,7 @@ function date(value){
 function methodName(value){
  return ({pix:"Cartão ou Pix (online)",cartao:"Cartão",especie:"Espécie",carne:"Carnê"})[value]||"Pagamento";
 }
-const CARNET_LIMITS=["2026-12-24","2027-01-20","2027-02-02"];
+const CARNET_LIMITS=["2026-12-31","2027-01-10","2027-02-02"];
 function today(){return new Intl.DateTimeFormat("en-CA",{timeZone:"America/Fortaleza",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());}
 function availableCarnetSlots(){return CARNET_LIMITS.filter(due=>due>=today());}
 function recommendedDate(due){const [y,m,d]=due.split("-").map(Number);const dateValue=new Date(Date.UTC(y,m-1,d-3));while(dateValue.getUTCDay()===0||dateValue.getUTCDay()===6)dateValue.setUTCDate(dateValue.getUTCDate()-1);const suggested=dateValue.toISOString().slice(0,10);return suggested<today()?today():suggested;}
