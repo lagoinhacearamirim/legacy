@@ -93,66 +93,111 @@
       // Sem fotos cadastradas, os cartões gráficos permanecem como fallback.
     });
 
-  // Player Vimeo sem interface: solicitamos autoplay com áudio e controlamos o som
-  // pelo SDK. O primeiro toque no vídeo também tenta iniciar/retomar com volume ligado.
-  const videoFrame = document.querySelector("#legacy-vimeo-player");
-  const videoShell = document.querySelector(".stories-video");
-  const videoToggle = document.querySelector(".stories-video-toggle");
+  // Depoimentos: a capa avança quando a seção entra na tela.
+  // Depois, cada relato permanece por 5 segundos. Um toque pausa/retoma.
+  const testimonialSlider = document.querySelector(".testimonials-slider");
+  if (testimonialSlider) {
+    const cover = testimonialSlider.querySelector(".testimonial-cover");
+    const slides = Array.from(testimonialSlider.querySelectorAll(".testimonial-slide"));
+    const progress = testimonialSlider.querySelector(".testimonial-progress i");
+    const status = testimonialSlider.querySelector(".testimonial-status");
+    const pauseHint = testimonialSlider.querySelector(".testimonial-pause-hint");
+    let current = -1;
+    let timer = null;
+    let started = false;
+    let paused = false;
 
-  if (videoFrame && videoShell && videoToggle && window.Vimeo && window.Vimeo.Player) {
-    const player = new window.Vimeo.Player(videoFrame);
-    let userPaused = false;
-
-    // Solicita volume máximo assim que o player estiver pronto.
-    // O navegador pode exigir interação antes de liberar autoplay com áudio.
-    player.ready().then(() => player.setVolume(1)).catch(() => {});
-
-    const setVideoState = (playing) => {
-      videoToggle.classList.toggle("is-playing", playing);
-      videoToggle.classList.toggle("is-paused", !playing);
-      videoToggle.setAttribute("aria-pressed", String(playing));
-      videoToggle.setAttribute("aria-label", playing ? "Pausar vídeo" : "Reproduzir vídeo");
-      const icon = videoToggle.querySelector(".material-symbols-outlined");
-      if (icon) icon.textContent = playing ? "pause" : "play_arrow";
+    const showSlide = (index) => {
+      current = index;
+      cover.hidden = index !== -1;
+      slides.forEach((slide, i) => { slide.hidden = i !== index; });
+      testimonialSlider.classList.toggle("is-cover", index === -1);
+      if (index >= 0) {
+        status.textContent = "RELATO " + String(index + 1).padStart(2, "0") + " DE 04";
+        testimonialSlider.setAttribute("aria-label", "Depoimento de " +
+          slides[index].querySelector(".testimonial-person strong").textContent +
+          ". Toque para " + (paused ? "continuar" : "pausar") + ".");
+      } else {
+        status.textContent = "HISTÓRIAS QUE FICAM";
+        testimonialSlider.setAttribute("aria-label", "Depoimentos do Acamp. Toque para pausar ou continuar a apresentação.");
+      }
+      if (progress) progress.style.transform = "scaleX(0)";
     };
 
-    player.on("play", () => setVideoState(true));
-    player.on("pause", () => setVideoState(false));
-    player.on("ended", () => setVideoState(false));
-    player.on("error", () => setVideoState(false));
+    const scheduleNext = () => {
+      clearTimeout(timer);
+      if (paused || !started) return;
+      if (current === -1) {
+        showSlide(0);
+        scheduleNext();
+        return;
+      }
+      if (progress) {
+        progress.style.transition = "none";
+        progress.style.transform = "scaleX(0)";
+        requestAnimationFrame(() => {
+          progress.style.transition = "transform 5s linear";
+          progress.style.transform = "scaleX(1)";
+        });
+      }
+      timer = setTimeout(() => {
+        showSlide((current + 1) % slides.length);
+        scheduleNext();
+      }, 5000);
+    };
 
-    videoToggle.addEventListener("click", async () => {
-      try {
-        const paused = await player.getPaused();
+    const togglePause = () => {
+      if (!started) {
+        started = true;
+        paused = false;
+        scheduleNext();
+      } else {
+        paused = !paused;
         if (paused) {
-          userPaused = false;
-          // Executa volume e play durante o mesmo gesto do usuário.
-          await Promise.all([player.setVolume(1), player.play()]);
+          clearTimeout(timer);
+          if (progress) {
+            const computed = getComputedStyle(progress);
+            progress.style.transition = "none";
+            progress.style.transform = computed.transform;
+          }
         } else {
-          userPaused = true;
-          await player.pause();
+          scheduleNext();
         }
-      } catch (error) {
-        setVideoState(false);
+      }
+      testimonialSlider.classList.toggle("is-paused", paused);
+      status.textContent = paused ? "APRESENTAÇÃO PAUSADA" :
+        (current < 0 ? "HISTÓRIAS QUE FICAM" : "RELATO " + String(current + 1).padStart(2, "0") + " DE 04");
+      pauseHint.textContent = paused ? "TOQUE PARA CONTINUAR" : "TOQUE PARA PAUSAR";
+      testimonialSlider.setAttribute("aria-label", paused
+        ? "Apresentação pausada. Toque para continuar."
+        : "Apresentação automática de depoimentos. Toque para pausar.");
+    };
+
+    testimonialSlider.addEventListener("click", togglePause);
+    testimonialSlider.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        togglePause();
       }
     });
 
     if ("IntersectionObserver" in window) {
-      const videoObserver = new IntersectionObserver((entries) => {
+      const testimonialObserver = new IntersectionObserver((entries) => {
         entries.forEach((entry) => {
-          const isVisible = entry.isIntersecting && entry.intersectionRatio >= 0.4;
-          if (isVisible && !userPaused) {
-            Promise.all([player.setVolume(1), player.play()])
-              .catch(() => setVideoState(false));
-          } else if (!isVisible) {
-            player.pause().catch(() => {});
+          if (entry.isIntersecting && !started) {
+            started = true;
+            scheduleNext();
+          } else if (!entry.isIntersecting && started && !paused) {
+            clearTimeout(timer);
+          } else if (entry.isIntersecting && started && !paused) {
+            scheduleNext();
           }
         });
-      }, { threshold: [0, 0.4, 0.75] });
-      videoObserver.observe(videoShell);
+      }, { threshold: 0.35 });
+      testimonialObserver.observe(testimonialSlider);
     } else {
-      Promise.all([player.setVolume(1), player.play()])
-        .catch(() => setVideoState(false));
+      started = true;
+      scheduleNext();
     }
   }
 
