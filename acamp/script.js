@@ -173,6 +173,23 @@
         : "Apresentação automática de depoimentos. Toque para pausar.");
     };
 
+    const nextButton = testimonialSlider.querySelector(".testimonial-next");
+    const goToNextSlide = () => {
+      started = true;
+      paused = false;
+      showSlide(current < 0 ? 0 : (current + 1) % slides.length);
+      testimonialSlider.classList.remove("is-paused");
+      pauseHint.textContent = "TOQUE PARA PAUSAR";
+      scheduleNext();
+    };
+
+    if (nextButton) {
+      nextButton.addEventListener("click", (event) => {
+        event.stopPropagation();
+        goToNextSlide();
+      });
+    }
+
     testimonialSlider.addEventListener("click", togglePause);
     testimonialSlider.addEventListener("keydown", (event) => {
       if (event.key === "Enter" || event.key === " ") {
