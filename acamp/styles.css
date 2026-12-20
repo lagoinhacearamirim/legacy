@@ -1060,3 +1060,34 @@ button, a { font: inherit; }
   .testimonial-footer { gap: 8px; }
   .testimonial-status,.testimonial-pause-hint { font-size: 7px; letter-spacing: .1em; }
 }
+
+
+/* Galeria da Granja Recanto da Belinha — oito fotos do novo local. */
+.stay-photo-wrap {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: none;
+  align-content: center;
+  gap: 12px;
+  min-height: 0;
+  padding: clamp(36px, 5vw, 72px);
+}
+.stay-photo-wrap .stay-photo {
+  grid-column: auto;
+  grid-row: auto;
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border: 5px solid var(--color-ink);
+  border-radius: 3px;
+  box-shadow: 0 16px 34px rgba(0,0,0,.25);
+}
+.stay-photo-wrap .stay-photo .photo-placeholder { padding: 12px; }
+.stay-photo-wrap .stay-photo .placeholder-copy { font-size: clamp(14px, 1.7vw, 22px); }
+@media (max-width: 760px) {
+  .stay-photo-wrap { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 34px var(--page-gutter) 48px; }
+  .stay-photo-wrap .stay-photo { aspect-ratio: 1 / 1; border-width: 4px; }
+  .stay-photo-wrap .stay-photo .placeholder-copy { font-size: clamp(12px, 3.2vw, 16px); }
+}
