@@ -94,7 +94,7 @@
     });
 
   // Depoimentos: a capa avança quando a seção entra na tela.
-  // Depois, cada relato permanece por 5 segundos. Um toque pausa/retoma.
+  // Depois, cada relato permanece por 40 segundos. Um toque pausa/retoma.
   const testimonialSlider = document.querySelector(".testimonials-slider");
   if (testimonialSlider) {
     const cover = testimonialSlider.querySelector(".testimonial-cover");
@@ -136,14 +136,14 @@
         progress.style.transition = "none";
         progress.style.transform = "scaleX(0)";
         requestAnimationFrame(() => {
-          progress.style.transition = "transform 5s linear";
+          progress.style.transition = "transform 40s linear";
           progress.style.transform = "scaleX(1)";
         });
       }
       timer = setTimeout(() => {
         showSlide((current + 1) % slides.length);
         scheduleNext();
-      }, 5000);
+      }, 40000);
     };
 
     const togglePause = () => {
