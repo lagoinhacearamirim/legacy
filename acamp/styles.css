@@ -973,3 +973,90 @@ button, a { font: inherit; }
 .final-existing-link{color:var(--color-ink-muted);font-size:12px}
 .final-existing-link strong{color:var(--color-ink)}
 @media(max-width:760px){.final-cta-bottom .final-existing-link{width:100%;justify-content:center;padding:10px 0}}
+
+
+/* Slider de depoimentos — Histórias que ficam */
+.testimonials-slider {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: 100%;
+  max-width: 540px;
+  min-height: 430px;
+  justify-self: end;
+  overflow: hidden;
+  padding: clamp(26px, 4vw, 42px);
+  border: 1px solid rgba(23,24,22,.13);
+  border-radius: 8px;
+  color: #f8f5ed;
+  background:
+    radial-gradient(ellipse at 90% 5%, rgba(255,255,255,.12), transparent 40%),
+    linear-gradient(145deg, #292b25, #171816 78%);
+  box-shadow: 0 24px 65px rgba(23,24,22,.22);
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.testimonials-slider:focus-visible { outline: 3px solid var(--color-red-deep); outline-offset: 5px; }
+.testimonials-slider [hidden] { display: none !important; }
+.testimonial-cover {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 320px;
+}
+.testimonial-cover-mark {
+  position: absolute;
+  top: -42px;
+  right: 0;
+  color: rgba(255,255,255,.09);
+  font: 400 190px/.9 Georgia,serif;
+}
+.testimonial-overline,.testimonial-cover-bottom,.testimonial-count,.testimonial-status,.testimonial-pause-hint {
+  position: relative;
+  z-index: 1;
+  font: 700 9px/1.5 var(--font-condensed);
+  letter-spacing: .16em;
+}
+.testimonial-overline { color: #c6c9a9; }
+.testimonial-cover strong {
+  position: relative;
+  z-index: 1;
+  display: block;
+  margin: 28px 0;
+  color: #f8f5ed;
+  font: 400 clamp(52px,6vw,78px)/.86 var(--font-display);
+  letter-spacing: -.025em;
+}
+.testimonial-cover strong em { color: #c5a47c; font-family: var(--font-accent); font-style: normal; }
+.testimonial-cover-bottom { color: rgba(255,255,255,.55); }
+.testimonial-cover-hint { margin-top: 34px; color: rgba(255,255,255,.68); font-size: 11px; }
+.testimonial-cover-hint span { margin-left: 7px; color: #c5a47c; }
+.testimonial-slide { display: flex; flex: 1; flex-direction: column; justify-content: center; min-height: 320px; }
+.testimonial-count { color: #c5a47c; }
+.testimonial-quote-mark { height: 52px; margin-top: 12px; color: #c5a47c; font: 400 88px/.9 Georgia,serif; }
+.testimonial-slide blockquote {
+  margin: 8px 0 26px;
+  color: rgba(255,255,255,.91);
+  font: 400 clamp(15px,1.55vw,18px)/1.75 var(--font-body);
+}
+.testimonial-person { display: flex; align-items: center; gap: 11px; margin-top: auto; }
+.testimonial-person span { width: 25px; height: 1px; background: #c5a47c; }
+.testimonial-person strong { color: #f8f5ed; font: 700 11px/1.3 var(--font-condensed); letter-spacing: .12em; text-transform: uppercase; }
+.testimonial-footer { display: flex; align-items: center; gap: 12px; padding-top: 18px; border-top: 1px solid rgba(255,255,255,.13); }
+.testimonial-status,.testimonial-pause-hint { flex: 0 0 auto; color: rgba(255,255,255,.52); font-size: 8px; }
+.testimonial-progress { flex: 1; height: 2px; overflow: hidden; background: rgba(255,255,255,.15); }
+.testimonial-progress i { display: block; width: 100%; height: 100%; background: #c5a47c; transform: scaleX(0); transform-origin: left center; }
+.testimonials-slider.is-paused .testimonial-progress i { transition: none !important; }
+@media (max-width: 900px) { .testimonials-slider { max-width: 500px; } }
+@media (max-width: 760px) {
+  .testimonials-slider { width: min(100%,540px); min-height: 410px; justify-self: center; padding: 27px 23px; }
+  .testimonial-cover,.testimonial-slide { min-height: 315px; }
+  .testimonial-cover strong { font-size: clamp(54px,12vw,72px); }
+  .testimonial-slide blockquote { font-size: 15px; line-height: 1.7; }
+  .testimonial-footer { gap: 8px; }
+  .testimonial-status,.testimonial-pause-hint { font-size: 7px; letter-spacing: .1em; }
+}
