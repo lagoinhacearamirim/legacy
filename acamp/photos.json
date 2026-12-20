@@ -30,18 +30,43 @@
     "caption": "FÉ QUE NOS MOVE"
   },
   {
-    "src": "../acampPics/chale.jpeg",
-    "alt": "Chalé da Pousada Dunamis com varanda e rede.",
-    "caption": "DESCANSO NA DUNAMIS"
+    "src": "../acampPics/varandacomredes.jpeg",
+    "alt": "Varanda da Granja Recanto da Belinha com redes para descanso.",
+    "caption": "VARANDA COM REDES"
   },
   {
-    "src": "../acampPics/sinuca.jpeg",
-    "alt": "Participante jogando sinuca na área de lazer da Pousada Dunamis.",
-    "caption": "LAZER NA POUSADA"
+    "src": "../acampPics/banheiro.jpeg",
+    "alt": "Banheiro da Granja Recanto da Belinha.",
+    "caption": "BANHEIRO"
   },
   {
-    "src": "../acampPics/coqueiros.jpeg",
-    "alt": "Caminho de entrada da Pousada Dunamis com coqueiros iluminados à noite.",
-    "caption": "CHEGANDO À DUNAMIS"
+    "src": "../acampPics/sinucatotodamas.jpeg",
+    "alt": "Mesa de sinuca na área de lazer da Granja Recanto da Belinha.",
+    "caption": "MESA DE SINUCA"
+  },
+  {
+    "src": "../acampPics/beliches.jpeg",
+    "alt": "Beliches do espaço de hospedagem da Granja Recanto da Belinha.",
+    "caption": "ESPAÇO DE HOSPEDAGEM"
+  },
+  {
+    "src": "../acampPics/piscina.jpeg",
+    "alt": "Piscina da Granja Recanto da Belinha.",
+    "caption": "PISCINA"
+  },
+  {
+    "src": "../acampPics/voleinagrama.jpeg",
+    "alt": "Espaço para jogar vôlei na grama da Granja Recanto da Belinha.",
+    "caption": "VÔLEI NA GRAMA"
+  },
+  {
+    "src": "../acampPics/churrasqueira.jpeg",
+    "alt": "Churrasqueira da Granja Recanto da Belinha.",
+    "caption": "CHURRASQUEIRA"
+  },
+  {
+    "src": "../acampPics/pergolado.jpeg",
+    "alt": "Pergolado da Granja Recanto da Belinha.",
+    "caption": "PERGOLADO"
   }
 ]
