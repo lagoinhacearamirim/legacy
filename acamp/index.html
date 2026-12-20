@@ -151,19 +151,45 @@
           </div>
         </div>
 
-        <div class="stories-video" data-reveal>
-          <iframe
-            id="legacy-vimeo-player"
-            src="https://player.vimeo.com/video/1249651785?h=8145a56192&amp;autoplay=1&amp;muted=0&amp;loop=1&amp;controls=0&amp;title=0&amp;byline=0&amp;portrait=0&amp;autopause=1&amp;playsinline=1&amp;dnt=1"
-            title="Memórias do ACAMP — Legacy"
-            loading="lazy"
-            allow="autoplay; fullscreen; picture-in-picture; encrypted-media"
-            referrerpolicy="strict-origin-when-cross-origin"
-            allowfullscreen></iframe>
-          <button class="stories-video-toggle is-paused" type="button"
-            aria-label="Reproduzir vídeo" aria-pressed="false">
-            <span class="material-symbols-outlined" aria-hidden="true">play_arrow</span>
-          </button>
+        <div class="testimonials-slider" data-reveal tabindex="0" role="button"
+          aria-label="Depoimentos do Acamp. Toque para pausar ou continuar a apresentação."
+          aria-live="polite" aria-atomic="true">
+          <div class="testimonial-cover">
+            <span class="testimonial-cover-mark" aria-hidden="true">“</span>
+            <span class="testimonial-overline">ACAMP LEGACY · EXPERIÊNCIAS REAIS</span>
+            <strong>HISTÓRIAS<br><em>QUE FICAM.</em></strong>
+            <span class="testimonial-cover-bottom">UM POUCO DO QUE DEUS FEZ EM NÓS</span>
+            <span class="testimonial-cover-hint">Acompanhe os relatos <span aria-hidden="true">↓</span></span>
+          </div>
+          <article class="testimonial-slide" hidden>
+            <span class="testimonial-count">01 / 04</span>
+            <span class="testimonial-quote-mark" aria-hidden="true">“</span>
+            <blockquote>Minha experiência no acamp desse ano eu vivi algo sobrenatural de Deus onde eu estava passando pelo momento muito difícil e mesmo assim sem querer ir pro Acamp E no dia de ir no dia do acamping eu ainda tive a chance de desistir Só que aí o Senhor me impulsionou ainda mais para que eu não desistisse desse momento E lá eu tive a revelação de que era para mim estar lá era para mim estar com quem eu estava E foi maravilhoso Eu vivi algo sobrenatural do Senhor Ele falou comigo através de pessoas E foi isso</blockquote>
+            <div class="testimonial-person"><span></span><strong>Brenda Raisse</strong></div>
+          </article>
+          <article class="testimonial-slide" hidden>
+            <span class="testimonial-count">02 / 04</span>
+            <span class="testimonial-quote-mark" aria-hidden="true">“</span>
+            <blockquote>Minha experiência no acamp desse ano foi de muito cuidado de Deus O Senhor falou muito a meu coração me tratou em cada detalhe em cada momento do Acamp</blockquote>
+            <div class="testimonial-person"><span></span><strong>Catarina</strong></div>
+          </article>
+          <article class="testimonial-slide" hidden>
+            <span class="testimonial-count">03 / 04</span>
+            <span class="testimonial-quote-mark" aria-hidden="true">“</span>
+            <blockquote>Bom minha experiência esse ano do Acamp foi onde Deus moldou o meu coração onde toda a programações do Acamp foi extraordinário</blockquote>
+            <div class="testimonial-person"><span></span><strong>Gabriel Araújo</strong></div>
+          </article>
+          <article class="testimonial-slide" hidden>
+            <span class="testimonial-count">04 / 04</span>
+            <span class="testimonial-quote-mark" aria-hidden="true">“</span>
+            <blockquote>O acamp desse ano ele foi um momento extraordinário na presença do Senhor onde o Espírito Santo ele fluiu no ambiente pessoas foram impactadas os irmãos viveram aquele momento em comunhão Teve aproximação de pessoas que a gente não tinha muita afinidade E esse momento é justamente para isso para que nós possamos criar novos laços novos vínculos</blockquote>
+            <div class="testimonial-person"><span></span><strong>Lucas Morais</strong></div>
+          </article>
+          <div class="testimonial-footer">
+            <span class="testimonial-status">APRESENTAÇÃO AUTOMÁTICA</span>
+            <span class="testimonial-progress" aria-hidden="true"><i></i></span>
+            <span class="testimonial-pause-hint">TOQUE PARA PAUSAR</span>
+          </div>
         </div>
       </div>
       <span class="stories-decoration" aria-hidden="true">“</span>
@@ -299,7 +325,6 @@
     </div>
   </footer>
 
-  <script src="https://player.vimeo.com/api/player.js" defer></script>
   <script src="./script.js" defer></script>
 </body>
 </html>
