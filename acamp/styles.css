@@ -1124,3 +1124,27 @@ button, a { font: inherit; }
     height: 34px;
   }
 }
+
+
+/* Controle manual para avançar os depoimentos. */
+.testimonial-next {
+  flex: 0 0 auto;
+  padding: 7px 9px;
+  border: 1px solid rgba(197,164,124,.55);
+  border-radius: 3px;
+  color: #f8f5ed;
+  background: rgba(197,164,124,.1);
+  font: 700 8px/1.2 var(--font-condensed);
+  letter-spacing: .1em;
+  cursor: pointer;
+  transition: background .2s ease, border-color .2s ease;
+}
+.testimonial-next:hover,
+.testimonial-next:focus-visible {
+  border-color: #c5a47c;
+  background: rgba(197,164,124,.24);
+}
+.testimonial-next:focus-visible { outline: 2px solid #c5a47c; outline-offset: 3px; }
+@media (max-width: 760px) {
+  .testimonial-next { padding: 7px 8px; font-size: 7px; }
+}
