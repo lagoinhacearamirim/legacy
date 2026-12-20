@@ -37,7 +37,7 @@ function drawList(){
  }).join("");}
  else if(r.metodo_pagamento==="especie"&&!s.paid){const p=payments.find(x=>x.metodo_pagamento==="especie"&&x.status==="aguardando");if(p)details='<button class="cash-paid-button" data-cash="'+p.id+'">Marcar como recebido</button>';}
  const contact='<div class="participant-contact"><span>'+escape(r.telefone)+'</span><span>'+escape(r.email)+'</span></div>';
- return '<article class="registration-item"><div><div class="participant-name">'+escape(r.nome_completo)+'</div><span class="participant-code">'+escape(r.codigo_ingresso)+'</span></div>'+contact+'<div><div class="payment-method">'+methodName(r.metodo_pagamento)+'</div><div class="installment-summary">'+money(r.valor_total_centavos)+'</div><button class="change-method-button" data-change-method="'+r.id+'" '+(s.paid?'disabled':'')+'>Alterar forma</button></div><div><span class="payment-status '+(s.paid?"paid":"")+'">'+s.label+'</span>'+(r.metodo_pagamento==="carne"?'<div class="installment-summary">'+s.paidCount+" de "+s.total+" parcelas pagas</div>":"")+(Number(r.devolucao_pendente_centavos||0)>0?'<div class="installment-summary">Devolução pendente: '+money(r.devolucao_pendente_centavos)+'</div>':"")+'</div><div>'+(r.metodo_pagamento==="carne"?details:r.metodo_pagamento==="especie"?details:date(r.created_at))+'</div></article>';
+ return '<article class="registration-item"><div><div class="participant-name">'+escape(r.nome_completo)+'</div><span class="participant-code">'+escape(r.codigo_ingresso)+'</span></div>'+contact+'<div><div class="payment-method">'+methodName(r.metodo_pagamento)+'</div><div class="installment-summary">'+money(r.valor_total_centavos)+'</div><button class="change-method-button" data-change-method="'+r.id+'" '+(s.paid?'disabled':'')+'>Alterar forma</button></div><div><span class="payment-status '+(s.paid?"paid":"")+'">'+s.label+'</span>'+(r.metodo_pagamento==="carne"?'<div class="installment-summary">'+s.paidCount+" de "+s.total+" parcelas pagas</div>":"")+(Number(r.devolucao_pendente_centavos||0)>0?'<div class="installment-summary">Valor pendente devolver: '+money(r.devolucao_pendente_centavos)+'</div><button class="refund-returned-button" data-refund-returned="'+r.id+'">Marcar como devolvido</button>':Number(r.devolucao_realizada_centavos||0)>0?'<div class="installment-summary">Devolvido: '+money(r.devolucao_realizada_centavos)+'</div>':"")+'</div><div>'+(r.metodo_pagamento==="carne"?details:r.metodo_pagamento==="especie"?details:date(r.created_at))+'</div></article>';
  }).join("");
 }
 function normalized(value){return String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"");}
@@ -280,6 +280,17 @@ $("#merge-cancel-bottom").addEventListener("click",()=>$("#merge-dialog").close(
 $("#merge-primary").addEventListener("change",e=>document.querySelectorAll("[data-merge-field]").forEach(select=>select.value=e.target.value));
 $("#merge-form").addEventListener("submit",async e=>{e.preventDefault();try{await mergeActiveGroup();}catch(err){alertMsg(err.message);}});
 $("#registration-list").addEventListener("click",async e=>{
+ const refund=e.target.closest("[data-refund-returned]");
+ if(refund){
+  const registration=rows.find(r=>r.id===refund.dataset.refundReturned);
+  if(!registration||Number(registration.devolucao_pendente_centavos||0)<=0)return;
+  const amount=money(registration.devolucao_pendente_centavos);
+  if(!window.confirm("Confirma que a devolução de "+amount+" para "+registration.nome_completo+" já foi realizada? O valor líquido pago será ajustado para "+money(registration.valor_total_centavos)+". Esta ação não transfere dinheiro."))return;
+  refund.disabled=true;refund.textContent="Confirmando...";
+  try{await call("admin_mark_refund_returned",{inscricao_id:registration.id});await refresh();alertMsg("Devolução de "+amount+" marcada como realizada. O valor pago foi ajustado para "+money(registration.valor_total_centavos)+".");}
+  catch(err){alertMsg(err.message);refund.disabled=false;refund.textContent="Marcar como devolvido";}
+  return;
+ }
  const record=e.target.closest("[data-record-payment]"),cash=e.target.closest("[data-cash]");
  if(record){openRecordPaymentDialog(record.dataset.recordPayment);return;}
  if(!cash)return;cash.disabled=true;
